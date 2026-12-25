@@ -44,9 +44,9 @@
 
       // Escape always closes topmost layer
       if (ev.key === 'Escape') {
-        if (state.selectedEventId !== null) {
+        if (state.selectedEventId !== null || state.selectedWorldEventId !== null) {
           ev.preventDefault();
-          store.setState({ selectedEventId: null });
+          store.setState({ selectedEventId: null, selectedWorldEventId: null });
         } else if (state.aboutOpen) {
           ev.preventDefault();
           store.setState({ aboutOpen: false });
@@ -92,6 +92,11 @@
           store.stepEvent(delta);
           return;
         }
+        if (state.selectedWorldEventId !== null && typeof store.stepWorldEvent === 'function') {
+          ev.preventDefault();
+          store.stepWorldEvent(delta);
+          return;
+        }
         if (state.aboutOpen) return;
 
         if (state.viewMode === 'presentation') {
@@ -112,7 +117,7 @@
           var meta = (NS.DATA && NS.DATA.meta) || {};
           var minY = typeof meta.startYear === 'number' ? meta.startYear : 1899;
           var maxY = typeof meta.endYear === 'number' ? meta.endYear : 1957;
-          var scale = Math.max(0.4, (Number(state.pixelsPerYear) || 135) * (Number(state.fineZoom) || 1) / 135);
+          var scale = Math.max(0.4, (Number(state.pixelsPerYear) || 260) * (Number(state.fineZoom) || 1) / 135);
           var stepYears = 1.6 / scale;
           var targetYear = Math.min(maxY, Math.max(minY, (Number(state.focusYear) || 1942) + delta * stepYears));
           if (NS.TimelineStage && typeof NS.TimelineStage.focusYearSmooth === 'function') {
@@ -160,7 +165,7 @@
           lastViewMode = nextMode;
           syncViewVisibility(state);
         }
-      });
+      }, ['viewMode']);
       var initial = NS.Store.getState();
       lastViewMode = initial ? initial.viewMode : 'timeline';
       syncViewVisibility(initial);

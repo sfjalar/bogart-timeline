@@ -170,19 +170,125 @@ body.is-color-era #alt-view-container {
 }
 
 /* ==========================================================================
-   1. KORKTAFLA (Pinboard Masonry Grid)
+   World Events Interleaved Context Strips (Korktafla, Listi, Kynning)
+   ========================================================================== */
+.world-context-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 14px;
+  border-radius: 7px;
+  border: 1px dashed rgba(139, 180, 230, 0.48);
+  background: rgba(24, 34, 48, 0.68);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #dbe9fa;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.world-context-strip:hover {
+  background: rgba(34, 49, 70, 0.88);
+  border-color: #9ec4f0;
+  border-style: solid;
+  transform: translateY(-1px);
+}
+
+.world-context-strip:focus-visible,
+.pres-world-divider:focus-visible {
+  outline: 2px solid #8bb4e6;
+  outline-offset: 2px;
+}
+
+.wcs-glyph {
+  color: #8bb4e6;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.wcs-year {
+  font-weight: 800;
+  color: #f0f6ff;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.wcs-sep {
+  opacity: 0.5;
+  flex-shrink: 0;
+}
+
+.wcs-title {
+  font-weight: 700;
+  color: #d3e5fb;
+  flex-shrink: 0;
+}
+
+.wcs-summary {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(214, 228, 245, 0.78);
+}
+
+.wcs-cta {
+  color: #8bb4e6;
+  font-size: 16px;
+  line-height: 1;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.pres-world-divider {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 14px auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 180, 230, 0.52);
+  background: rgba(20, 28, 42, 0.94);
+  color: #dbe9fa;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.pres-rail {
+  text-align: center;
+}
+
+.pres-world-divider:hover {
+  background: rgba(34, 49, 72, 0.98);
+  border-color: #a9cdf5;
+  transform: scale(1.03);
+}
+
+/* ==========================================================================
+   1. KORKTAFLA (Pinboard Responsive Grid)
    ========================================================================== */
 .pinboard-grid {
-  column-count: 4;
-  column-gap: 18px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
 }
 
 .pin-card {
   display: block;
   width: 100%;
-  break-inside: avoid;
-  page-break-inside: avoid;
-  margin: 0 0 18px;
+  margin: 0;
   padding: 0;
   border-radius: 8px;
   overflow: hidden;
@@ -876,11 +982,11 @@ body.is-color-era .pres-rail-section {
 
 /* ---------- Responsive Breakpoints ---------- */
 @media (max-width: 1180px) {
-  .pinboard-grid { column-count: 3; }
+  .pinboard-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 880px) {
-  .pinboard-grid { column-count: 2; }
+  .pinboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pres-hero { padding: 24px 52px; max-height: none; }
   .pres-frame {
     grid-template-columns: 1fr;
@@ -902,7 +1008,10 @@ body.is-color-era .pres-rail-section {
 
 @media (max-width: 680px) {
   .alt-inner { padding: 16px 14px 86px; }
-  .pinboard-grid { column-count: 1; }
+  .pinboard-grid { grid-template-columns: 1fr; }
+  .wcs-summary { display: none; }
+  .pres-rail { text-align: left; }
+  .pres-world-divider { margin: 10px 0 10px 36px; max-width: calc(100% - 40px); }
   .list-row {
     grid-template-columns: 78px 1fr;
   }

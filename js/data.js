@@ -1566,6 +1566,219 @@
           'Valinn mesta karlkyns kvikmyndagoðsögn allra tíma af AFI árið 1999.'
         ]
       }
+    ],
+
+    worldEvents: [
+      {
+        id: 'world-wright-brothers-1903',
+        year: 1903,
+        decimalYear: 1903.96,
+        dateLabel: '17. desember 1903',
+        eraTag: 'Tækni & framfarir',
+        title: 'Fyrsta flug Wright-bræðra',
+        shortTitle: 'Wright-bræður fljúga',
+        summary: 'Orville og Wilbur Wright framkvæma fyrsta stýrða vélflugið við Kitty Hawk og opna öld flugs og hraða.',
+        description:
+          'Þann 17. desember 1903 tókst bræðrunum Orville og Wilbur Wright að hefja vélknúna flugvél sína, Wright Flyer, á loft við sandöldurnar í Kitty Hawk í Norður-Karólínu. Fyrsta flugið varði aðeins í tólf sekúndur og náði 36 metrum, en síðar um daginn flaug Wilbur rúma 260 metra.\n\n' +
+          'Þetta augnablik markaði upphaf nútímasamgangna og lagði grunn að bæði alþjóðlegri menningu 20. aldar og þeim herflugvélum sem áttu eftir að umbylta styrjöldum næstu áratuga.',
+        bogartConnection:
+          'Humphrey Bogart fæddist aðeins fjórum árum áður en Wright-bræður hófu sig til flugs. Sú tæknibylting sem fylgdi fluginu — flugsamgöngur milli New York og Hollywood, flugvöllurinn í lok Casablanca og flugstundin til Washington árið 1947 — mótaði bæði ævi hans og táknheim kvikmynda hans.'
+      },
+      {
+        id: 'world-ww1-starts-1914',
+        year: 1914,
+        decimalYear: 1914.57,
+        dateLabel: 'Júlí 1914',
+        eraTag: 'Stríð & umbrot',
+        title: 'Fyrri heimsstyrjöldin hefst',
+        shortTitle: 'Fyrri heimsstyrjöld',
+        summary: 'Morðið í Sarajevo hrindir af stað fyrstu alheimsstyrjöldinni og kollvarpar gömlu heimsveldum Evrópu.',
+        description:
+          'Eftir morðið á Frans Ferdinand erkihertoga í Sarajevo í júní 1914 brast á flókin keðja bandalaga sem leiddi til þess að stórveldi Evrópu fóru í stríð hvert gegn öðru sumarið 1914. Skotgrafahernaður, vélbyssur og eiturgas gerðu átökin grimmilegri en mannkynið hafði nokkru sinni kynnst.\n\n' +
+          'Styrjöldin stóð yfir til nóvember 1918, kostaði milljónir mannslífa og eyðilagði trú margra á hefðbundnum yfirvöldum og samfélagslegum stöðugleika.',
+        bogartConnection:
+          'Þegar stríðið hófst var Bogart fjórtán ára skólastrákur. Þátttaka Bandaríkjanna árið 1917 og síðar herþjónusta hans sjálfs í bandaríska sjóhernum árið 1918 sleit hann frá vernduðu uppeldi sínu á Manhattan og jók á tortryggna og jarðbundna heimsmynd hans.'
+      },
+      {
+        id: 'world-russian-revolution-1917',
+        year: 1917,
+        decimalYear: 1917.85,
+        dateLabel: 'Október–nóvember 1917',
+        eraTag: 'Pólitísk tímamót',
+        title: 'Rússneska byltingin',
+        shortTitle: 'Rússneska byltingin',
+        summary: 'Fall keisaradæmisins og valdataka bolsévika — rætur kalda stríðsins og „rauðu hræðslunnar“.',
+        description:
+          'Árið 1917 skóku tvær byltingar rússneska heimsveldið. Í febrúarbyltingunni hrökklaðist Nikulás II keisari frá völdum eftir stríðsþreytu, hungur og verkföll. Í októberbyltingunni (í nóvember samkvæmt gregoríska tímatalinu) náðu bolsévikar undir forystu Vladimírs Leníns völdum, drógu Rússland út úr fyrri heimsstyrjöldinni og lögðu í kjölfar blóðugrar borgarastyrjaldar grunninn að stofnun Sovétríkjanna árið 1922.\n\n' +
+          'Tilurð fyrsta kommúnistaríkis heims skipti 20. öldinni í tvær andstæðar fylkingar. Hugmyndafræðilega spennan sem kviknaði árið 1917 leiddi strax til „fyrstu rauðu hræðslunnar“ í Bandaríkjunum árin 1919–1920 og átti þremur áratugum síðar eftir að blossa upp sem kalda stríðið og hin grimma nornaveiði McCarthy-tímans.',
+        bogartConnection:
+          'Þótt Bogart hafi verið átján ára á leið í sjóherinn þegar byltingin varð, náði skuggi ársins 1917 beint inn í Hollywood-feril hans þrjátíu árum síðar. Sá langvinni ótti við kommúnisma sem spratt af rússnesku byltingunni og stofnun Sovétríkjanna var rótin að yfirheyrslum HUAC árið 1947 — einmitt þeirri aðför að tjáningarfrelsi sem Bogart og Bacall flugu til Washington til að mótmæla.'
+      },
+      {
+        id: 'world-armistice-flu-1918',
+        year: 1918,
+        decimalYear: 1918.86,
+        dateLabel: 'Nóvember 1918',
+        eraTag: 'Stríð & umbrot',
+        title: 'Vopnahlé & spænska veikin',
+        shortTitle: 'Vopnahlé & veikin',
+        summary: 'Fyrri heimsstyrjöldinni lýkur en skæður heimsfaraldur spænsku veikinnar herjar á stríðshrjáðan heim.',
+        description:
+          'Þann 11. nóvember 1918 var undirritað vopnahlé í járnbrautarvagni í Compiègne-skógi í Frakklandi og lauk þar með fyrri heimsstyrjöldinni. Heimurinn fagnaði loks friði, en á sama tíma reið yfir einn mannskæðasti inflúensufaraldur sögunnar — spænska veikin — sem kostaði tugmilljónir manna lífið á árunum 1918–1919.\n\n' +
+          'Samspil stríðs, farsóttar og byltinga mótaði djúpt efasemdarandann í menningu þriðja áratugarins og skapaði þá kynslóð sem Gertrude Stein kallaði „týndu kynslóðina“.',
+        bogartConnection:
+          'Bogart var um borð í herflutningaskipinu USS Leviathan þegar vopnahléið var undirritað haustið 1918 og hélt áfram að sigla hermenn heim fram á mitt ár 1919. Reynsla hans af stríðslokum og heimkomunni til New York opnaði leiðina að leikhúsinu á Broadway ári síðar.'
+      },
+      {
+        id: 'world-prohibition-1920',
+        year: 1920,
+        decimalYear: 1920.05,
+        dateLabel: 'Janúar 1920',
+        eraTag: 'Samfélag & menning',
+        title: 'Bannárin hefjast í Bandaríkjunum',
+        shortTitle: 'Bannárin hefjast',
+        summary: 'Átjánda viðbótin við stjórnarskrána bannar sölu og dreifingu áfengis — og glæpahringir eflast.',
+        description:
+          'Þann 17. janúar 1920 tóku áfengisbannlögin (Volstead Act) gildi í Bandaríkjunum. Markmiðið var að uppræta drykkjuskap og ofbeldi, en áhrifin urðu að miklu leyti þveröfug: leyniknærur (speakeasies) spruttu upp um allar borgir og skipulögð glæpastarfsemi græddi ótrúlegar fjárhæðir á smygli og ólöglegri framleiðslu.\n\n' +
+          'Bannárin stóðu til desember 1933 og settu óafmáanlegan svip á bandaríska dægurmenningu, djassöldina og glæpamyndir Hollywood.',
+        bogartConnection:
+          'Án bannáranna hefði glæpamyndabylgja Warner Bros. á fjórða áratugnum aldrei orðið til í sömu mynd. Bogart gerði sér mat úr þessu andrúmslofti í sígildum myndum eins og The Roaring Twenties (1939) og Angels with Dirty Faces (1938), þar sem stríðsheimamenn urðu að smyglurum og mafíósum.'
+      },
+      {
+        id: 'world-talkies-1927',
+        year: 1927,
+        decimalYear: 1927.76,
+        dateLabel: 'Október 1927',
+        eraTag: 'Kvikmyndasaga',
+        title: 'Talmyndirnar slá í gegn',
+        shortTitle: 'Talmyndirnar (1927)',
+        summary: 'Frumsýning The Jazz Singer bindur enda á gullöld þöglu myndanna og kallar á sviðsleikara.',
+        description:
+          'Þegar Warner Bros. frumsýndi The Jazz Singer með Al Jolson þann 6. október 1927 — með samstilltu tali og söng — breyttist kvikmyndaiðnaðurinn á einni nóttu. Þöglu kvikmyndirnar viku hratt fyrir talmyndum á árunum 1928–1930, sem olli því að stjörnur án þjálfaðrar raddar hurfu af tjaldinu.\n\n' +
+          'Stúdíóin í Hollywood leituðu tafarlaust til Broadway eftir leikurum sem kunnu að tala snöggt, skýrt og með réttri hrynjandi í dramatískum samtölum.',
+        bogartConnection:
+          'Talmyndabyltingin var beinlínis lykillinn að Hollywood-ferli Bogarts. Hæfni hans til að skila hröðum, skörpum og kaldhæðnum Broadway-samtölum gerði hann ómetanlegan í hljóðmyndum — allt frá Up the River (1930) til óviðjafnanlegra línna hans í The Maltese Falcon og Casablanca.'
+      },
+      {
+        id: 'world-wall-street-crash-1929',
+        year: 1929,
+        decimalYear: 1929.82,
+        dateLabel: 'Október 1929',
+        eraTag: 'Efnahagur & samfélag',
+        title: 'Hrunið á Wall Street',
+        shortTitle: 'Hrunið á Wall Street',
+        summary: 'Hlutabréfamarkaðurinn hrynur á „svarta þriðjudeginum“ og hrindir af stað kreppunni miklu.',
+        description:
+          'Eftir áralanga spákaupmennsku og ofurtrú á endalausum vexti sprakk bólan á Wall Street í október 1929. Á nokkrum dögum gufuðu upp tugir milljarða dollara, bankar féllu hver af öðrum og milljónir Bandaríkjamanna misstu ævisparnað sinn og atvinnu.\n\n' +
+          'Kreppan breiddist hratt út um allan heim og skapaði djúpa tortryggni gagnvart auðmönnum og stjórnvöldum á sama tíma og hún opnaði glufu fyrir öfgastefnur í Evrópu.',
+        bogartConnection:
+          'Efnahagshrunið dró verulega úr leikhússtarfsemi á Broadway, sem knúði Bogart til að taka tilboðum í Hollywood árið 1930. Jafnframt skóp kreppan kaldranalegan og raunsæjan tón Warner Bros.-mynda eins og Dead End (1937), þar sem Bogart túlkaði brotnar rætur fátækrahverfanna.'
+      },
+      {
+        id: 'world-depression-nazism-1933',
+        year: 1933,
+        decimalYear: 1933.17,
+        dateLabel: 'Janúar–mars 1933',
+        eraTag: 'Pólitísk tímamót',
+        title: 'Kreppan mikla & uppgangur nasisma',
+        shortTitle: 'Kreppan & nasisminn',
+        summary: 'Roosevelt tekur við embætti í Bandaríkjunum á sama tíma og Hitler kemst til valda í Þýskalandi.',
+        description:
+          'Í upphafi árs 1933 náði atvinnuleysi og efnahagsleg örvænting hámarki á Vesturlöndum. Í janúar var Adolf Hitler skipaður kanslari Þýskalands og á örfáum vikum afnam nasistaflokkurinn lýðræðið og hóf ofsóknir gegn andstæðingum og gyðingum.\n\n' +
+          'Tveimur mánuðum síðar tók Franklin D. Roosevelt við forsetaembættinu í Bandaríkjunum og kynnti New Deal-stefnu sína. Á næstu árum flýðu þúsundir evrópskra rithöfunda, leikara og leikstjóra til Hollywood undan nasismanum.',
+        bogartConnection:
+          'Flóttamennirnir frá Þýskalandi og Austurríki settu ómetanlegan svip á bestu myndir Bogarts. Í Casablanca (1942) voru leikstjórinn Michael Curtiz, Conrad Veidt, Peter Lorre og fjölmargir aukaleikarar einmitt evrópskir innflytjendur og flóttamenn — sem gaf sögunni ósvikna tilfinningalega dýpt.'
+      },
+      {
+        id: 'world-ww2-starts-1939',
+        year: 1939,
+        decimalYear: 1939.67,
+        dateLabel: '1. september 1939',
+        eraTag: 'Stríð & umbrot',
+        title: 'Síðari heimsstyrjöldin hefst',
+        shortTitle: 'Síðari heimsstyrjöld',
+        summary: 'Innrás Þjóðverja í Pólland hrindir af stað mannskæðustu styrjöld mannkynssögunnar.',
+        description:
+          'Þann 1. september 1939 réðst Þýskaland nasista inn í Pólland og tveimur dögum síðar lýstu Bretland og Frakkland yfir stríði. Á næstu tveimur árum féll stór hluti Evrópu í hendur öxulveldanna áður en Bandaríkin drógust formlega inn í átökin.\n\n' +
+          'Styrjöldin gjörbreytti einnig hlutverki Hollywood: kvikmyndaverin urðu virk tæki til að hvetja almenning, styðja bandamenn og fjalla um siðferðilega ábyrgð einstaklingsins gagnvart einræði.',
+        bogartConnection:
+          'Þetta sama ár var Bogart á barmi þess að verða stórstjarna með The Roaring Twenties (1939). Á næstu tveimur árum breytti stríðið ásýnd persónanna sem honum voru falin — kaldhæðni hans snerist úr ósvífnum glæpamanni yfir í hlutlausan einstakling sem að lokum velur að berjast gegn nasismanum.'
+      },
+      {
+        id: 'world-pearl-harbor-1941',
+        year: 1941,
+        decimalYear: 1941.93,
+        dateLabel: '7. desember 1941',
+        eraTag: 'Stríð & umbrot',
+        title: 'Árásin á Pearl Harbor',
+        shortTitle: 'Pearl Harbor',
+        summary: 'Óvænt árás Japana á flotastöð Bandaríkjanna á Hawaii dregur þjóðina inn í síðari heimsstyrjöldina.',
+        description:
+          'Að morgni sunnudagsins 7. desember 1941 réðust japanskar orrustuflugvélar á bandaríska Kyrrahafsflotann við Pearl Harbor á Oahu. Rúmir tvö þúsund Bandaríkjamenn létu lífið og daginn eftir lýsti þingið yfir stríði gegn Japan — og skömmu síðar Þýskalandi og Ítalíu.\n\n' +
+          'Árásin batt enda á einangrunarhyggju Bandaríkjanna og gjörbreytti bæði efnahagslífi, daglegu lífi og kvikmyndaframleiðslu þjóðarinnar á svipstundu.',
+        bogartConnection:
+          'Pearl Harbor gerðist aðeins tveimur mánuðum eftir frumsýningu The Maltese Falcon og ári áður en Casablanca kom í bíó. Einangrunarhyggja Rick Blaine — „Ég sting ekki út hálsinum fyrir neinn“ — endurspeglaði tilfinningu Bandaríkjanna fyrir árásina, og fórnfýsi hans í lokin talaði beint til þjóðar sem var nýkomin í stríð.'
+      },
+      {
+        id: 'world-ww2-ends-un-1945',
+        year: 1945,
+        decimalYear: 1945.62,
+        dateLabel: 'Ágúst–október 1945',
+        eraTag: 'Pólitísk tímamót',
+        title: 'Lok síðari heimsstyrjaldar & SÞ',
+        shortTitle: 'Stríðslok & SÞ',
+        summary: 'Þýskaland og Japan gefast upp eftir kjarnorkuárásirnar og Sameinuðu þjóðirnar eru stofnaðar.',
+        description:
+          'Stríðinu í Evrópu lauk í maí 1945 og í kjölfar kjarnorkuárásanna á Hiroshima og Nagasaki í ágúst gafst Japan upp í september. Í október 1945 tók stofnskrá Sameinuðu þjóðanna gildi í þeirri von að koma í veg fyrir aðra alheimsstyrjöld.\n\n' +
+          'Þrátt fyrir sigurinn skilaði stríðið eftir sig tortryggni milli vesturveldanna og Sovétríkjanna, auk djúprar þreytu og efasemda meðal heimkomina hermanna um hið nýja samfélag.',
+        bogartConnection:
+          'Árið 1945 giftist Bogart Lauren Bacall í maí — sama mánuð og stríðinu í Evrópu lauk. Heimkoma sárra, tortrygginna hermanna mótaði síðan beint eftirstríðsárin í film noir-myndum hans, einkum The Big Sleep (1946) og hlutverk stríðshetjunnar Frank McCloud í Key Largo (1948).'
+      },
+      {
+        id: 'world-cold-war-huac-1947',
+        year: 1947,
+        decimalYear: 1947.20,
+        dateLabel: 'Mars–október 1947',
+        eraTag: 'Pólitísk tímamót',
+        title: 'Kalda stríðið & „rauða hræðslan“ (HUAC)',
+        shortTitle: 'Kalda stríðið & HUAC',
+        summary: 'Truman-kenningin markar upphaf kalda stríðsins og rannsóknir HUAC á Hollywood leiða til svarta listans.',
+        description:
+          'Í mars 1947 kynnti Harry S. Truman forseti Truman-kenninguna til að sporna gegn útbreiðslu Sovétríkjanna — beina arfleifð hugmyndafræðilega klofningsins frá rússnesku byltingunni árið 1917. Svo kölluð „önnur rauða hræðsla“ greip um sig í Bandaríkjunum og á haustmánuðum sama árs kallaði óbandaríska þingnefndin (HUAC) rithöfunda og leikstjóra í Hollywood fyrir sig í yfirheyrslur.\n\n' +
+          'Þótt áhyggjurnar byggðust oft á ótta og tortryggni leiddi þessi aðför til svarta listans í Hollywood, þar sem fjölmargir listamenn misstu vinnu sína og orðspor á komandi árum.',
+        bogartConnection:
+          'Í október 1947 stofnaði Bogart ásamt Lauren Bacall, John Huston og William Wyler samtökin Committee for the First Amendment og flaug til Washington til að mótmæla HUAC. Þessi djarfa afstaða varð eitt umtalaðasta pólitíska augnablik ævi hans og sýndi beint hvernig rætur ársins 1917 náðu alla leið inn á tökustaði Hollywood.'
+      },
+      {
+        id: 'world-korea-tv-1950',
+        year: 1950,
+        decimalYear: 1950.48,
+        dateLabel: 'Júní 1950',
+        eraTag: 'Stríð & fjölmiðlar',
+        title: 'Kóreustríðið & sjónvarpsbyltingin',
+        shortTitle: 'Kóreustríðið & TV',
+        summary: 'Kalda stríðið verður blóðug átök í Kóreu á sama tíma og sjónvarp tekur yfir bandarísk heimili.',
+        description:
+          'Í júní 1950 réðst Norður-Kórea inn í Suður-Kóreu og hrinti af stað fyrstu stóru vopnuðu átökum kalda stríðsins, með þátttöku Bandaríkjanna og Sameinuðu þjóðanna til 1953. Spennan jókst jafnframt innanlands í Bandaríkjunum á hátindi McCarthy-tímabilsins.\n\n' +
+          'Á sama tíma fjölgaði sjónvarpstækjum í bandarískum stofum úr fáeinum milljónum upp í meira en helming allra heimila. Kvikmyndaverin í Hollywood svöruðu ógninni með breiðtjaldstækni (CinemaScope, VistaVision) og stóraukinni áherslu á litmyndir.',
+        bogartConnection:
+          'Sjónvarpsbyltingin og samdráttur stóru kvikmyndaveranna ýttu beint á umskiptin á síðari hluta ferils Bogarts: fleiri sjálfstæðar myndir hjá Santana Productions eins og In a Lonely Place (1950), breiðtjald í VistaVision og CinemaScope, og loks litmyndirnar frá The African Queen (1951) til The Left Hand of God (1955).'
+      },
+      {
+        id: 'world-civil-rights-space-1955',
+        year: 1955,
+        decimalYear: 1955.92,
+        dateLabel: 'Desember 1955',
+        eraTag: 'Samfélag & framtíð',
+        title: 'Mannréttindabaráttan & aðdragandi geimaldar',
+        shortTitle: 'Mannréttindi & geimöld',
+        summary: 'Strætisvagnasniðgangan í Montgomery markar nýja baráttuöld rétt fyrir komu geimaldarinnar.',
+        description:
+          'Þann 1. desember 1955 neitaði Rosa Parks að standa upp fyrir hvítum farþega í strætisvagni í Montgomery í Alabama. Atvikið hrinti af stað strætisvagnasniðgöngunni sem leiddi unga prestinn Martin Luther King Jr. fram á sjónarsviðið og markaði upphaf nútíma mannréttindabaráttu í Bandaríkjunum.\n\n' +
+          'Á sama ári hófst opinbert kapphlaup Bandaríkjanna og Sovétríkjanna um gervihnetti og geimferðir — innan við tveimur árum síðar skutu Sovétríkin Spútnik I á loft og ný öld rann upp.',
+        bogartConnection:
+          'Árið 1955 átti Bogart eitt sitt afkastamesta lokatímabil með þrjár ólíkar myndir — We\'re No Angels, The Left Hand of God og The Desperate Hours. Hann féll frá í janúar 1957, níu mánuðum fyrir Spútnik: sem eins konar lokaímynd síðustu gullaldarinnar áður en heimurinn steig endanlega inn í sjónvarps- og geimöldina.'
+      }
     ]
   };
 })();

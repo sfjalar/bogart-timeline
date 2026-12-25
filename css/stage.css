@@ -40,7 +40,7 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: url('../assets/images/backdrop-noir.png');
+  background-image: url('../assets/images/backdrop-noir.webp');
   background-size: cover;
   background-position: center;
   mix-blend-mode: screen;
@@ -426,6 +426,166 @@ body.is-color-era #time-ruler {
   font-size: 10px;
   color: rgba(255, 255, 255, 0.76);
   font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   World Events Horizon Layer ("Heimsviðburðir")
+   ========================================================================== */
+#world-events-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+}
+
+.world-event-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.world-event-line {
+  position: absolute;
+  left: 0;
+  width: 0;
+  border-left: 1px dashed rgba(210, 214, 224, 0.34);
+  pointer-events: none;
+  transition: border-color var(--transition-fast);
+}
+
+.world-event-anchor.is-color-era .world-event-line {
+  border-left-color: rgba(139, 180, 230, 0.42);
+}
+
+.world-event-dot {
+  position: absolute;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: rgba(214, 218, 226, 0.85);
+  border: 1px solid rgba(15, 16, 20, 0.9);
+  pointer-events: none;
+}
+
+.world-event-anchor.is-color-era .world-event-dot {
+  background: #8bb4e6;
+  box-shadow: 0 0 8px rgba(139, 180, 230, 0.6);
+}
+
+.world-event-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(214, 218, 226, 0.34);
+  background: rgba(22, 23, 28, 0.84);
+  color: #e6e8ee;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+  transform-origin: center top;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.world-event-pill:hover {
+  background: rgba(44, 48, 58, 0.94);
+  border-color: rgba(255, 255, 255, 0.72);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.54);
+}
+
+.world-event-anchor.is-color-era .world-event-pill {
+  background: rgba(20, 32, 46, 0.84);
+  border-color: rgba(139, 180, 230, 0.46);
+  color: #e2effc;
+}
+
+.world-event-anchor.is-color-era .world-event-pill:hover {
+  background: rgba(30, 50, 74, 0.94);
+  border-color: #a9ccf5;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.54), 0 0 12px rgba(139, 180, 230, 0.32);
+}
+
+.world-event-pill.is-selected {
+  background: rgba(46, 68, 96, 0.96);
+  border-color: #b7d7fb;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(139, 180, 230, 0.42), 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+
+.world-event-glyph {
+  font-size: 8.5px;
+  color: rgba(210, 216, 228, 0.85);
+}
+
+.world-event-anchor.is-color-era .world-event-glyph {
+  color: #8bb4e6;
+}
+
+.world-event-year {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.world-event-sep {
+  opacity: 0.55;
+}
+
+.world-event-title {
+  font-weight: 600;
+  max-width: 175px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scrubber-world-dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 7.5px;
+  line-height: 1;
+  color: rgba(182, 200, 224, 0.82);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.scrubber-world-dot.is-color-era {
+  color: #8bb4e6;
+}
+
+@media (max-width: 980px), (max-height: 760px) {
+  .world-event-pill {
+    height: 20px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  .world-event-title {
+    max-width: 130px;
+  }
 }
 
 /* ==========================================================================

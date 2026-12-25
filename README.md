@@ -20,7 +20,8 @@ Gagnvirk íslensk tímalína um ævi og kvikmyndaferil leikarans **Humphrey Boga
   - *We're No Angels* (1955) — VistaVision / Technicolor
   - *The Left Hand of God* (1955) — CinemaScope / DeLuxe Color
 - **Fjórar birtingarmyndir:** `Tímalína` (2.5D), `Korktafla`, `Listi` og `Kynning` (með hornklofa-kynningarglugga og lóðréttri tímalínu fyrir neðan).
-- **Leit, síur og smáatriðagluggi:** Aðdráttarsleðar, leit, flokkasíur, `★ Aðeins lykilhlutverk`, smáatriðagluggi með fyrri/næsti-hnöppum og flýtilyklar (`←`/`→`, `/`, `1`–`4`, `Esc`).
+- **Valfrjáls `Heimsviðburðir` lag:** 14 stórir heimsviðburðir (1903–1955, m.a. *Rússneska byltingin 1917*) sem birtast neðan við spjöldin með sérstökum samhengisglugga og daufum, listrænum bakgrunnsmynstrum fyrir hvert tímabil.
+- **Leit, síur og smáatriðagluggi:** Aðdráttarsleðar, leit, flokkasíur, `★ Aðeins lykilhlutverk`, `Heimsviðburðir`-rofi, smáatriðagluggi með fyrri/næsti-hnöppum og flýtilyklar (`←`/`→`, `/`, `1`–`4`, `Esc`).
 
 ## Hvernig á að keyra verkefnið
 
