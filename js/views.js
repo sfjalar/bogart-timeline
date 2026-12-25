@@ -426,9 +426,9 @@
     });
   }
 
-  function render() {
+  function render(snapshot) {
     if (!containerEl || !NS.Store) return;
-    var state = NS.Store.getState();
+    var state = (snapshot && typeof snapshot === 'object') ? snapshot : NS.Store.getState();
 
     if (state.viewMode === 'timeline') {
       containerEl.hidden = true;
@@ -484,7 +484,14 @@
       }, { passive: true });
     }
     if (NS.Store && typeof NS.Store.subscribe === 'function') {
-      NS.Store.subscribe(render);
+      NS.Store.subscribe(render, [
+        'viewMode',
+        'activeCategories',
+        'onlySignatureRoles',
+        'searchQuery',
+        'presentationIndex',
+        'showWorldEvents'
+      ]);
     }
     initialized = true;
     render();
