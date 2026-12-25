@@ -56,7 +56,7 @@ test('Store preserves exact public API surface', () => {
   const { Store } = loadStore();
   assert.deepEqual(
     Object.keys(Store).sort(),
-    ['focusOnEvent', 'getFilteredEvents', 'getState', 'resetFilters', 'setState', 'stepEvent', 'subscribe']
+    ['focusOnEvent', 'getFilteredEvents', 'getState', 'openWorldEvent', 'resetFilters', 'setState', 'stepEvent', 'stepWorldEvent', 'subscribe']
   );
 });
 
@@ -73,13 +73,13 @@ test('Updating focusYear does not invoke subscribers without focusYear and does 
   Store.subscribe(() => { controlsCalls += 1; }, [
     'viewMode', 'pixelsPerYear', 'fineZoom', 'panelScale',
     'activeCategories', 'onlySignatureRoles', 'searchQuery',
-    'utilityOpen', 'utilityTab', 'showGraph'
+    'utilityOpen', 'utilityTab', 'showWorldEvents'
   ]);
   Store.subscribe(() => { modalCalls += 1; }, [
-    'selectedEventId', 'aboutOpen', 'activeCategories', 'onlySignatureRoles', 'searchQuery'
+    'selectedEventId', 'selectedWorldEventId', 'aboutOpen', 'activeCategories', 'onlySignatureRoles', 'searchQuery'
   ]);
   Store.subscribe(() => { altViewsCalls += 1; }, [
-    'viewMode', 'activeCategories', 'onlySignatureRoles', 'searchQuery', 'presentationIndex'
+    'viewMode', 'activeCategories', 'onlySignatureRoles', 'searchQuery', 'presentationIndex', 'showWorldEvents'
   ]);
   Store.subscribe(() => { appCalls += 1; }, ['viewMode']);
   Store.subscribe((snapshot) => {
@@ -87,7 +87,7 @@ test('Updating focusYear does not invoke subscribers without focusYear and does 
     assert.equal(typeof snapshot.focusYear, 'number');
   }, [
     'viewMode', 'focusYear', 'pixelsPerYear', 'fineZoom', 'panelScale',
-    'activeCategories', 'onlySignatureRoles', 'searchQuery', 'selectedEventId', 'showGraph'
+    'activeCategories', 'onlySignatureRoles', 'searchQuery', 'selectedEventId', 'selectedWorldEventId', 'showWorldEvents'
   ]);
 
   for (let i = 1; i <= 30; i++) {
@@ -214,4 +214,47 @@ test('Store.notify skips cloneState when no subscriber matches changed keys', ()
   assert.equal(called, 0);
   // Only 1 Set allocation is expected (changedKeys in setState); cloneState would add a 2nd Set(state.activeCategories)
   assert.equal(vmSetAllocations, 1, 'cloneState should be skipped when no listener matches');
+});
+
+test('World events state keys notify matching subscribers and maintain mutual exclusion with selectedEventId', () => {
+  const { Store, DATA } = loadStore();
+  assert.ok(Array.isArray(DATA.worldEvents) && DATA.worldEvents.length > 0);
+
+  let worldToggleCalls = 0;
+  let worldSelectCalls = 0;
+  let eventSelectCalls = 0;
+  let unrelatedCalls = 0;
+
+  Store.subscribe(() => { worldToggleCalls += 1; }, ['showWorldEvents']);
+  Store.subscribe(() => { worldSelectCalls += 1; }, ['selectedWorldEventId']);
+  Store.subscribe(() => { eventSelectCalls += 1; }, ['selectedEventId']);
+  Store.subscribe(() => { unrelatedCalls += 1; }, ['viewMode']);
+
+  Store.setState({ showWorldEvents: false });
+  assert.equal(worldToggleCalls, 1);
+  assert.equal(worldSelectCalls, 0);
+  assert.equal(eventSelectCalls, 0);
+  assert.equal(unrelatedCalls, 0);
+
+  const firstWorldId = DATA.worldEvents[0].id;
+  const firstEventId = DATA.events[0].id;
+
+  Store.setState({ selectedWorldEventId: firstWorldId });
+  assert.equal(worldSelectCalls, 1);
+  assert.equal(eventSelectCalls, 0);
+
+  // Selecting a Bogart event clears selectedWorldEventId and notifies both keys
+  Store.setState({ selectedEventId: firstEventId });
+  assert.equal(Store.getState().selectedEventId, firstEventId);
+  assert.equal(Store.getState().selectedWorldEventId, null);
+  assert.equal(eventSelectCalls, 1);
+  assert.equal(worldSelectCalls, 2);
+
+  // Selecting a world event clears selectedEventId and notifies both keys
+  Store.setState({ selectedWorldEventId: firstWorldId });
+  assert.equal(Store.getState().selectedWorldEventId, firstWorldId);
+  assert.equal(Store.getState().selectedEventId, null);
+  assert.equal(worldSelectCalls, 3);
+  assert.equal(eventSelectCalls, 2);
+  assert.equal(unrelatedCalls, 0);
 });

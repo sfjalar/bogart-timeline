@@ -213,7 +213,7 @@
     var meta = data.meta || {};
     var startY = (meta.startYear || 1899) - 1;
     var endY = (meta.endYear || 1957) + 1;
-    var ppy = metrics.effectivePixelsPerYear || 135;
+    var ppy = metrics.effectivePixelsPerYear || 260;
     var rulerH = metrics.rulerHeight || 52;
     var floorY = metrics.horizonY || Math.round(height * 0.78);
 
@@ -348,7 +348,7 @@
     var meta = data.meta || {};
     var startY = (meta.startYear || 1899) - 2;
     var endY = (meta.endYear || 1957) + 2;
-    var step = (metrics.effectivePixelsPerYear || 135) < 62 ? 2 : 1;
+    var step = (metrics.effectivePixelsPerYear || 260) < 62 ? 2 : 1;
 
     for (var y = startY; y <= endY; y += step) {
       var topX = metrics.yearToX(y);

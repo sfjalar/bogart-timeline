@@ -10,6 +10,7 @@
   var eventModalEl = null;
   var aboutModalEl = null;
   var lastEventId = null;
+  var lastWorldEventId = null;
   var lastEventRenderKey = '';
   var lastAboutOpen = false;
   var initialized = false;
@@ -75,28 +76,143 @@
   }
 
   function closeEventModal() {
-    if (NS.Store) NS.Store.setState({ selectedEventId: null });
+    if (NS.Store) NS.Store.setState({ selectedEventId: null, selectedWorldEventId: null });
   }
 
   function closeAboutModal() {
     if (NS.Store) NS.Store.setState({ aboutOpen: false });
   }
 
-  function renderEventModal(state) {
-    if (!eventModalEl) return;
-    var evId = state.selectedEventId;
-    if (!evId) {
+  function renderWorldEventModal(worldId) {
+    var worldEvents = (NS.DATA && Array.isArray(NS.DATA.worldEvents)) ? NS.DATA.worldEvents : [];
+    var idx = -1;
+    for (var i = 0; i < worldEvents.length; i++) {
+      if (worldEvents[i].id === worldId) { idx = i; break; }
+    }
+    var we = idx >= 0 ? worldEvents[idx] : null;
+    if (!we) {
       eventModalEl.hidden = true;
-      lastEventId = null;
+      lastWorldEventId = null;
       lastEventRenderKey = '';
       return;
     }
+
+    var poolKey = 'world::' + worldId + '::' + worldEvents.length;
+    if (poolKey === lastEventRenderKey && !eventModalEl.hidden) {
+      return;
+    }
+
+    var prevWe = worldEvents.length > 1 ? worldEvents[(idx - 1 + worldEvents.length) % worldEvents.length] : null;
+    var nextWe = worldEvents.length > 1 ? worldEvents[(idx + 1) % worldEvents.length] : null;
+
+    var crestSvg =
+      '<svg class="world-monograph-crest" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">' +
+      '<circle cx="60" cy="60" r="46" opacity="0.55"/>' +
+      '<circle cx="60" cy="60" r="34" stroke-dasharray="3 4" opacity="0.45"/>' +
+      '<ellipse cx="60" cy="60" rx="22" ry="46" opacity="0.45"/>' +
+      '<line x1="14" y1="60" x2="106" y2="60" opacity="0.4"/>' +
+      '<line x1="20" y1="42" x2="100" y2="42" opacity="0.28"/>' +
+      '<line x1="20" y1="78" x2="100" y2="78" opacity="0.28"/>' +
+      '<polygon points="60,8 64,14 60,20 56,14" fill="currentColor" opacity="0.8"/>' +
+      '</svg>';
+
+    eventModalEl.innerHTML =
+      '<div class="modal-card is-world-event" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">' +
+      '  <div class="modal-topbar">' +
+      '    <div class="modal-topbar-left">' +
+      '      <span class="modal-cat-pill is-world">🌐 HEIMSVIÐBURÐUR</span>' +
+      '    </div>' +
+      '    <div class="modal-topbar-date">' + esc(we.dateLabel || String(we.year)) + '</div>' +
+      '    <div class="modal-topbar-right">' +
+      '      <button type="button" class="modal-close-btn" data-close-event aria-label="Loka glugga">×</button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="modal-body">' +
+      '    <div class="modal-split modal-split-world">' +
+      '      <div class="modal-media-col">' +
+      '        <div class="world-monograph">' +
+      crestSvg +
+      '          <div class="world-monograph-era">' + esc(we.eraTag || 'Söguleg tímamót') + '</div>' +
+      '          <div class="world-monograph-year">' + esc(we.year) + '</div>' +
+      '          <div class="world-monograph-rule" aria-hidden="true"></div>' +
+      '          <div class="world-monograph-date">' + esc(we.dateLabel || '') + '</div>' +
+      '        </div>' +
+      '      </div>' +
+      '      <div class="modal-content-col">' +
+      (we.eraTag ? '<div class="modal-badges"><span class="badge-chip badge-world">◆ ' + esc(we.eraTag) + '</span></div>' : '') +
+      '        <h2 class="modal-title" id="event-modal-title">' + esc(we.title) + '</h2>' +
+      (we.summary ? '<p class="modal-subtitle">' + esc(we.summary) + '</p>' : '') +
+      '        <div class="modal-description">' + formatParagraphs(we.description || '') + '</div>' +
+      (we.bogartConnection
+        ? '<div class="world-connection-box">' +
+          '  <div class="world-connection-label">Samhengi við Humphrey Bogart</div>' +
+          '  <p class="world-connection-text">' + esc(we.bogartConnection) + '</p>' +
+          '</div>'
+        : '') +
+      '      </div>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="modal-navbar">' +
+      '    <button type="button" class="modal-nav-btn is-prev" data-world-step="-1"' + (!prevWe ? ' disabled' : '') + ' aria-label="Fyrri heimsviðburður">' +
+      '      <span class="modal-nav-title">' + esc(prevWe ? prevWe.shortTitle || prevWe.title : '') + '</span>' +
+      '      <span class="modal-nav-arrow" aria-hidden="true">◀</span>' +
+      '    </button>' +
+      '    <span class="modal-nav-counter">' + (idx + 1) + ' af ' + worldEvents.length + ' heimsviðburðum</span>' +
+      '    <button type="button" class="modal-nav-btn is-next" data-world-step="1"' + (!nextWe ? ' disabled' : '') + ' aria-label="Næsti heimsviðburður">' +
+      '      <span class="modal-nav-arrow" aria-hidden="true">▶</span>' +
+      '      <span class="modal-nav-title">' + esc(nextWe ? nextWe.shortTitle || nextWe.title : '') + '</span>' +
+      '    </button>' +
+      '  </div>' +
+      '</div>';
+
+    eventModalEl.hidden = false;
+
+    var wasClosed = lastWorldEventId === null && lastEventId === null;
+    var closeBtn = eventModalEl.querySelector('[data-close-event]');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeEventModal);
+      if (wasClosed) closeBtn.focus();
+    }
+
+    eventModalEl.querySelectorAll('[data-world-step]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var delta = Number(btn.getAttribute('data-world-step'));
+        if (NS.Store && typeof NS.Store.stepWorldEvent === 'function') {
+          NS.Store.stepWorldEvent(delta);
+        }
+      });
+    });
+
+    lastEventId = null;
+    lastWorldEventId = worldId;
+    lastEventRenderKey = poolKey;
+  }
+
+  function renderEventModal(state) {
+    if (!eventModalEl) return;
+    var evId = state.selectedEventId;
+    var worldId = state.selectedWorldEventId;
+
+    if (worldId && !evId) {
+      renderWorldEventModal(worldId);
+      return;
+    }
+
+    if (!evId) {
+      eventModalEl.hidden = true;
+      lastEventId = null;
+      lastWorldEventId = null;
+      lastEventRenderKey = '';
+      return;
+    }
+
+    lastWorldEventId = null;
 
     var allEvents = (NS.DATA && NS.DATA.events) || [];
     var filtered = NS.Store ? NS.Store.getFilteredEvents() : allEvents;
     var pool = filtered.length ? filtered : allEvents;
 
-    var poolKey = evId + '::' + pool.map(function (e) { return e.id; }).join('|');
+    var poolKey = 'ev::' + evId + '::' + pool.map(function (e) { return e.id; }).join('|');
     if (poolKey === lastEventRenderKey && !eventModalEl.hidden) {
       return;
     }
@@ -335,6 +451,7 @@
     if (NS.Store && typeof NS.Store.subscribe === 'function') {
       NS.Store.subscribe(render, [
         'selectedEventId',
+        'selectedWorldEventId',
         'aboutOpen',
         'activeCategories',
         'onlySignatureRoles',

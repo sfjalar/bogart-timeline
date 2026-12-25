@@ -116,10 +116,58 @@
     }
   }
 
-  function renderPinboard(events) {
-    if (!events.length) return buildEmptyState();
+  function openWorldEvent(id) {
+    if (NS.Store && id && typeof NS.Store.openWorldEvent === 'function') {
+      NS.Store.openWorldEvent(id);
+    }
+  }
 
-    var cardsHtml = events.map(function (ev) {
+  function getWorldEvents(state) {
+    if (state && state.showWorldEvents === false) return [];
+    var list = (NS.DATA && Array.isArray(NS.DATA.worldEvents)) ? NS.DATA.worldEvents.slice() : [];
+    list.sort(function (a, b) {
+      return (a.decimalYear || a.year || 0) - (b.decimalYear || b.year || 0);
+    });
+    return list;
+  }
+
+  function mergeChronological(events, worldEvents) {
+    var merged = [];
+    events.forEach(function (ev) {
+      merged.push({ kind: 'bogart', year: typeof ev.decimalYear === 'number' ? ev.decimalYear : Number(ev.year) || 0, item: ev });
+    });
+    worldEvents.forEach(function (we) {
+      merged.push({ kind: 'world', year: typeof we.decimalYear === 'number' ? we.decimalYear : Number(we.year) || 0, item: we });
+    });
+    merged.sort(function (a, b) {
+      if (a.year !== b.year) return a.year - b.year;
+      return a.kind === 'world' ? -1 : 1;
+    });
+    return merged;
+  }
+
+  function buildWorldStripHtml(we) {
+    return (
+      '<button type="button" class="world-context-strip" data-world-event-id="' + esc(we.id) + '">' +
+      '  <span class="wcs-glyph" aria-hidden="true">◆</span>' +
+      '  <span class="wcs-year">' + esc(we.year) + '</span>' +
+      '  <span class="wcs-sep" aria-hidden="true">·</span>' +
+      '  <span class="wcs-title">' + esc(we.shortTitle || we.title) + '</span>' +
+      (we.summary ? '<span class="wcs-summary">— ' + esc(we.summary) + '</span>' : '') +
+      '  <span class="wcs-cta" aria-hidden="true">›</span>' +
+      '</button>'
+    );
+  }
+
+  function renderPinboard(events, worldEvents) {
+    if (!events.length && !worldEvents.length) return buildEmptyState();
+
+    var entries = mergeChronological(events, worldEvents);
+    var cardsHtml = entries.map(function (entry) {
+      if (entry.kind === 'world') {
+        return buildWorldStripHtml(entry.item);
+      }
+      var ev = entry.item;
       var cat = getCategory(ev.category);
       var mediaHtml = getCardMedia(ev, { view: 'pinboard', eager: true });
       var portraitClass = ev.imageKey === 'bogart-portrait' ? ' is-portrait' : '';
@@ -163,10 +211,15 @@
     );
   }
 
-  function renderList(events) {
-    if (!events.length) return buildEmptyState();
+  function renderList(events, worldEvents) {
+    if (!events.length && !worldEvents.length) return buildEmptyState();
 
-    var rowsHtml = events.map(function (ev) {
+    var entries = mergeChronological(events, worldEvents);
+    var rowsHtml = entries.map(function (entry) {
+      if (entry.kind === 'world') {
+        return buildWorldStripHtml(entry.item);
+      }
+      var ev = entry.item;
       var cat = getCategory(ev.category);
       var mediaHtml = getCardMedia(ev, { view: 'list', thumb: true, eager: true });
       var isColorEv = isColorEraEvent(ev);
@@ -213,7 +266,7 @@
     );
   }
 
-  function renderPresentation(events, state) {
+  function renderPresentation(events, worldEvents, state) {
     if (!events.length) return buildEmptyState();
 
     var idx = Number(state.presentationIndex) || 0;
@@ -225,7 +278,31 @@
     var bgMediaHtml = getCardMedia(active, { view: 'presentation-bg', eager: true, decorative: true });
     var portraitClass = active.imageKey === 'bogart-portrait' ? ' is-portrait' : '';
 
-    var railItemsHtml = events.map(function (ev, i) {
+    var railEntries = events.map(function (ev, i) {
+      return { kind: 'bogart', year: typeof ev.decimalYear === 'number' ? ev.decimalYear : Number(ev.year) || 0, item: ev, evIndex: i };
+    });
+    worldEvents.forEach(function (we) {
+      railEntries.push({ kind: 'world', year: typeof we.decimalYear === 'number' ? we.decimalYear : Number(we.year) || 0, item: we });
+    });
+    railEntries.sort(function (a, b) {
+      if (a.year !== b.year) return a.year - b.year;
+      return a.kind === 'world' ? -1 : 1;
+    });
+
+    var railItemsHtml = railEntries.map(function (entry) {
+      if (entry.kind === 'world') {
+        var we = entry.item;
+        return (
+          '<button type="button" class="pres-world-divider" data-world-event-id="' + esc(we.id) + '">' +
+          '  <span class="wcs-glyph" aria-hidden="true">◆</span>' +
+          '  <span class="wcs-year">' + esc(we.year) + '</span>' +
+          '  <span class="wcs-sep" aria-hidden="true">·</span>' +
+          '  <span class="wcs-title">' + esc(we.shortTitle || we.title) + '</span>' +
+          '</button>'
+        );
+      }
+      var ev = entry.item;
+      var i = entry.evIndex;
       var sideClass = i % 2 === 1 ? ' is-right' : '';
       var sigClass = ev.signatureRole ? ' is-signature' : '';
       var actClass = i === idx ? ' is-active' : '';
@@ -300,6 +377,14 @@
       });
     });
 
+    containerEl.querySelectorAll('[data-world-event-id]').forEach(function (el) {
+      el.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var id = el.getAttribute('data-world-event-id');
+        openWorldEvent(id);
+      });
+    });
+
     containerEl.querySelectorAll('[data-slide-step]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         if (!NS.Store || !events.length) return;
@@ -353,23 +438,25 @@
 
     containerEl.hidden = false;
     var events = NS.Store.getFilteredEvents();
+    var worldEvents = getWorldEvents(state);
+    var showWorldFlag = state.showWorldEvents !== false ? '1' : '0';
     var idsKey = events.map(function (e) { return e.id; }).join('|');
     var presIdx = state.viewMode === 'presentation' ? (Number(state.presentationIndex) || 0) : 0;
-    var renderKey = state.viewMode + '::' + presIdx + '::' + idsKey;
+    var renderKey = state.viewMode + '::' + showWorldFlag + '::' + presIdx + '::' + idsKey;
 
     if (renderKey === lastRenderKey) return;
     lastRenderKey = renderKey;
 
     if (state.viewMode === 'pinboard') {
-      containerEl.innerHTML = renderPinboard(events);
+      containerEl.innerHTML = renderPinboard(events, worldEvents);
       wireEvents(events);
       requestAnimationFrame(syncScrollColorEra);
     } else if (state.viewMode === 'list') {
-      containerEl.innerHTML = renderList(events);
+      containerEl.innerHTML = renderList(events, worldEvents);
       wireEvents(events);
       requestAnimationFrame(syncScrollColorEra);
     } else if (state.viewMode === 'presentation') {
-      containerEl.innerHTML = renderPresentation(events, state);
+      containerEl.innerHTML = renderPresentation(events, worldEvents, state);
       wireEvents(events);
       if (events.length) {
         var idx = Math.max(0, Math.min(events.length - 1, Number(state.presentationIndex) || 0));
@@ -402,7 +489,8 @@
         'activeCategories',
         'onlySignatureRoles',
         'searchQuery',
-        'presentationIndex'
+        'presentationIndex',
+        'showWorldEvents'
       ]);
     }
     initialized = true;
