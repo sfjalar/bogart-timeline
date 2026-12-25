@@ -140,12 +140,6 @@ body.is-color-era #app-header {
   box-shadow: 0 0 14px rgba(229, 185, 92, 0.42);
 }
 
-.hdr-pill-btn.is-graph.is-active {
-  background: rgba(176, 132, 181, 0.32);
-  border-color: rgba(214, 178, 220, 0.65);
-  color: #fff;
-}
-
 .hdr-pill-btn.is-about {
   background: transparent;
   border-color: rgba(255, 255, 255, 0.2);

@@ -421,111 +421,6 @@
     ctx.restore();
   }
 
-  function drawCareerGraph(state, metrics, xColor) {
-    if (!state.showGraph) return;
-    var data = window.BogartTimeline.DATA || {};
-    var series = data.careerGraph;
-    if (!Array.isArray(series) || series.length < 2) return;
-
-    var baseY = metrics.horizonY || Math.round(height * 0.78);
-    var maxGraphH = Math.min(200, Math.max(105, Math.round(height * 0.28)));
-    var pts = [];
-
-    for (var i = 0; i < series.length; i++) {
-      var p = series[i];
-      var decY = typeof p.decimalYear === 'number' ? p.decimalYear : p.year;
-      var prom = Math.max(0, Math.min(100, Number(p.prominence) || 0));
-      pts.push({
-        x: metrics.yearToX(decY),
-        y: baseY - (prom / 100) * maxGraphH,
-        prominence: prom,
-        filmsCount: p.filmsCount || 0,
-        year: p.year,
-        decimalYear: decY
-      });
-    }
-
-    ctx.save();
-
-    // Vertical bar accents under each yearly point (monochrome left, plum/gold right)
-    var barW = Math.max(4, Math.min(18, (metrics.effectivePixelsPerYear || 135) * 0.16));
-    for (var b = 0; b < pts.length; b++) {
-      var bp = pts[b];
-      if (bp.x < -30 || bp.x > width + 30) continue;
-      var bb = getColorBlend(bp.x, xColor);
-      var barGrad = ctx.createLinearGradient(0, bp.y, 0, baseY);
-      var peakBoost = bp.prominence >= 80 ? 0.26 : 0.16;
-      barGrad.addColorStop(0, lerpRgba(240, 240, 245, peakBoost, 255, 240, 200, peakBoost * 1.1, bb));
-      barGrad.addColorStop(0.55, lerpRgba(168, 168, 178, 0.08, 196, 118, 198, 0.12, bb));
-      barGrad.addColorStop(1, 'rgba(20, 14, 24, 0.01)');
-      ctx.fillStyle = barGrad;
-      ctx.fillRect(bp.x - barW * 0.5, bp.y, barW, baseY - bp.y);
-    }
-
-    // Soft translucent area under the polyline
-    var areaGrad = ctx.createLinearGradient(0, baseY - maxGraphH, 0, baseY);
-    var midB = getColorBlend(width * 0.5, xColor);
-    areaGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
-    areaGrad.addColorStop(0.6, lerpRgba(158, 158, 168, 0.06, 186, 122, 196, 0.09, midB));
-    areaGrad.addColorStop(1, 'rgba(18, 14, 20, 0.0)');
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, baseY);
-    for (var a = 0; a < pts.length; a++) {
-      ctx.lineTo(pts[a].x, pts[a].y);
-    }
-    ctx.lineTo(pts[pts.length - 1].x, baseY);
-    ctx.closePath();
-    ctx.fillStyle = areaGrad;
-    ctx.fill();
-
-    // Crisp ChronoFlo white polyline with subtle glow
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(255, 255, 255, 0.35)';
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    for (var k = 0; k < pts.length; k++) {
-      if (k === 0) ctx.moveTo(pts[k].x, pts[k].y);
-      else ctx.lineTo(pts[k].x, pts[k].y);
-    }
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    // Hollow circular nodes (charcoal fill in B&W era, deep plum/gold in color era)
-    var focusYear = state.focusYear || 1942;
-    for (var n = 0; n < pts.length; n++) {
-      var np = pts[n];
-      if (np.x < -16 || np.x > width + 16) continue;
-      var nb = getColorBlend(np.x, xColor);
-      var nearFocus = Math.abs(np.decimalYear - focusYear) < 0.55;
-      var isPeak = np.prominence >= 85;
-      var radius = nearFocus ? 5.2 : (isPeak ? 4.2 : 3.4);
-
-      if (nearFocus) {
-        ctx.beginPath();
-        ctx.arc(np.x, np.y, radius + 5, 0, Math.PI * 2);
-        ctx.fillStyle = lerpRgba(230, 230, 236, 0.24, 242, 209, 121, 0.32, nb);
-        ctx.fill();
-      }
-
-      ctx.beginPath();
-      ctx.arc(np.x, np.y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = nearFocus
-        ? lerpRgba(38, 38, 44, 1, 61, 29, 34, 1, nb)
-        : lerpRgba(24, 24, 28, 1, 42, 17, 43, 1, nb);
-      ctx.fill();
-      ctx.lineWidth = nearFocus ? 2.2 : 1.75;
-      ctx.strokeStyle = nearFocus
-        ? lerpRgba(245, 245, 248, 0.98, 242, 209, 121, 1, nb)
-        : 'rgba(255, 255, 255, 0.94)';
-      ctx.stroke();
-    }
-
-    ctx.restore();
-  }
-
   function renderFrame(timeMs) {
     if (!ctx || !canvasEl || !lastState || !lastMetrics) return;
     resize();
@@ -542,7 +437,6 @@
     drawYearGrid(lastMetrics, xColor);
     drawPerspectiveFloor(lastMetrics, xColor);
     drawColorTransitionSeam(lastMetrics, xColor);
-    drawCareerGraph(lastState, lastMetrics, xColor);
     drawSignatureSpotlights(lastMetrics, xColor);
 
     ctx.restore();

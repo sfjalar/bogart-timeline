@@ -4,7 +4,7 @@ Gagnvirk íslensk tímalína um ævi og kvikmyndaferil leikarans **Humphrey Boga
 
 ## Helstu eiginleikar
 
-- **ChronoFlo 2.5D tímalína:** Tímakvarði efst með áratugum og áramerkjum, fjarvíddarnet á gólfi, hvítt ferilgraf (1930–1956), fjórir tímabilastöplar og skrunstika neðst með gullstjörnum (`★`) fyrir lykilhlutverk.
+- **ChronoFlo 2.5D tímalína:** Tímakvarði efst með áratugum og áramerkjum, fjarvíddarnet á gólfi, fjórir tímabilastöplar og skrunstika neðst með gullstjörnum (`★`) fyrir lykilhlutverk.
 - **42 atburðir á íslensku (1899–1957):** Kvikmyndir, æviágrip, leikhúsárin á Broadway og verðlaun.
 - **Lykilhlutverkin sex (`★ LYKILHLUTVERK`):**
   1. *The Maltese Falcon* (1941) — Sam Spade
@@ -20,7 +20,7 @@ Gagnvirk íslensk tímalína um ævi og kvikmyndaferil leikarans **Humphrey Boga
   - *We're No Angels* (1955) — VistaVision / Technicolor
   - *The Left Hand of God* (1955) — CinemaScope / DeLuxe Color
 - **Fjórar birtingarmyndir:** `Tímalína` (2.5D), `Korktafla`, `Listi` og `Kynning` (með hornklofa-kynningarglugga og lóðréttri tímalínu fyrir neðan).
-- **Leit, síur og smáatriðagluggi:** Aðdráttarsleðar, leit, flokkasíur, `★ Aðeins lykilhlutverk`, `Línurit`-rofi, smáatriðagluggi með fyrri/næsti-hnöppum og flýtilyklar (`←`/`→`, `/`, `1`–`4`, `Esc`).
+- **Leit, síur og smáatriðagluggi:** Aðdráttarsleðar, leit, flokkasíur, `★ Aðeins lykilhlutverk`, smáatriðagluggi með fyrri/næsti-hnöppum og flýtilyklar (`←`/`→`, `/`, `1`–`4`, `Esc`).
 
 ## Hvernig á að keyra verkefnið
 

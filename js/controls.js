@@ -129,13 +129,6 @@
       '<span aria-hidden="true">★</span>' +
       '<span>Aðeins lykilhlutverk</span>' +
       '</button>' +
-      '<button type="button" class="hdr-pill-btn is-graph" id="hdr-graph-toggle" aria-pressed="true" title="Sýna eða fela ferillínurit">' +
-      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">' +
-      '<polyline points="1,12 5,9 8.5,10 12,4 15,6"/>' +
-      '<circle cx="12" cy="4" r="1.4" fill="currentColor"/>' +
-      '</svg>' +
-      '<span>Línurit</span>' +
-      '</button>' +
       '<span class="hdr-divider" aria-hidden="true"></span>' +
       '<div class="hdr-view-group" role="group" aria-label="Skipta um sýn">' +
       viewButtonsHtml +
@@ -161,16 +154,6 @@
         if (!store) return;
         var st = store.getState();
         store.setState({ onlySignatureRoles: !st.onlySignatureRoles });
-      });
-    }
-
-    var graphBtn = headerEl.querySelector('#hdr-graph-toggle');
-    if (graphBtn) {
-      graphBtn.addEventListener('click', function () {
-        var store = getStore();
-        if (!store) return;
-        var st = store.getState();
-        store.setState({ showGraph: !st.showGraph });
       });
     }
 
@@ -496,11 +479,6 @@
       if (sigBtn) {
         sigBtn.classList.toggle('is-active', !!state.onlySignatureRoles);
         sigBtn.setAttribute('aria-pressed', state.onlySignatureRoles ? 'true' : 'false');
-      }
-      var graphBtn = headerEl.querySelector('#hdr-graph-toggle');
-      if (graphBtn) {
-        graphBtn.classList.toggle('is-active', !!state.showGraph);
-        graphBtn.setAttribute('aria-pressed', state.showGraph ? 'true' : 'false');
       }
       headerEl.querySelectorAll('[data-view-mode]').forEach(function (btn) {
         var active = btn.getAttribute('data-view-mode') === state.viewMode;

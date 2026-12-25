@@ -50,8 +50,7 @@
     aboutOpen: false,
     utilityOpen: false,
     utilityTab: 'zoom',
-    presentationIndex: 0,
-    showGraph: true
+    presentationIndex: 0
   };
 
   var listeners = [];
@@ -70,8 +69,7 @@
       aboutOpen: state.aboutOpen,
       utilityOpen: state.utilityOpen,
       utilityTab: state.utilityTab,
-      presentationIndex: state.presentationIndex,
-      showGraph: state.showGraph
+      presentationIndex: state.presentationIndex
     };
   }
 
@@ -262,14 +260,6 @@
       var nextIdx = Math.floor(patch.presentationIndex);
       if (nextIdx !== state.presentationIndex) {
         state.presentationIndex = nextIdx;
-        changed = true;
-      }
-    }
-
-    if (patch.showGraph !== undefined) {
-      var nextGraph = Boolean(patch.showGraph);
-      if (nextGraph !== state.showGraph) {
-        state.showGraph = nextGraph;
         changed = true;
       }
     }
