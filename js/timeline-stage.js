@@ -33,7 +33,15 @@
   var scrubberDragging = false;
   var scrubberDragOffsetX = 0;
   var reducedMotion = false;
-  var lastRulerKey = '';
+  var rulerTrackEl = null;
+  var rulerCenterPillEl = null;
+  var rulerColorMarkerEl = null;
+  var rulerYearNodes = [];
+  var rulerStartYear = null;
+  var rulerEndYear = null;
+  var lastRulerScaleKey = '';
+  var lastRulerTrackX = '';
+  var lastRulerFocusDisplay = '';
   var lastMarkerKey = '';
   var lastWatermark = '';
 
@@ -459,57 +467,111 @@
   /* ========================================================================
      Top Time Ruler & Watermark Year
      ======================================================================== */
+  function initRuler() {
+    if (!rulerEl) return;
+    var data = getData();
+    var meta = data.meta || {};
+    var startY = (meta.startYear || 1899) - 2;
+    var endY = (meta.endYear || 1957) + 2;
+    var colorStart = getColorEraStart();
+
+    rulerEl.innerHTML = '';
+    rulerYearNodes = [];
+    rulerStartYear = startY;
+    rulerEndYear = endY;
+    lastRulerScaleKey = '';
+    lastRulerTrackX = '';
+    lastRulerFocusDisplay = '';
+
+    var track = document.createElement('div');
+    track.className = 'ruler-track';
+
+    var frag = document.createDocumentFragment();
+    for (var y = startY; y <= endY; y++) {
+      var isDecade = y % 10 === 0;
+      var isMid = !isDecade && y % 5 === 0;
+      var tickClass = isDecade ? 'ruler-tick-decade' : (isMid ? 'ruler-tick-mid' : 'ruler-tick-year');
+      var labelClass = isDecade ? 'ruler-label-decade' : (isMid ? 'ruler-label-mid' : 'ruler-label-year');
+
+      var tick = document.createElement('div');
+      tick.className = 'ruler-tick ' + tickClass;
+
+      var label = document.createElement('span');
+      label.className = 'ruler-label ' + labelClass;
+      label.textContent = String(y);
+
+      frag.appendChild(tick);
+      frag.appendChild(label);
+      rulerYearNodes.push({ year: y, tick: tick, label: label });
+    }
+
+    var colorMarker = document.createElement('span');
+    colorMarker.className = 'ruler-color-marker';
+    colorMarker.textContent = '◆ Í LIT · ' + Math.floor(colorStart);
+    frag.appendChild(colorMarker);
+
+    track.appendChild(frag);
+
+    var centerIndicator = document.createElement('div');
+    centerIndicator.className = 'ruler-center-indicator';
+    var centerPill = document.createElement('span');
+    centerPill.className = 'ruler-center-pill';
+    centerIndicator.appendChild(centerPill);
+
+    rulerEl.appendChild(track);
+    rulerEl.appendChild(centerIndicator);
+
+    rulerTrackEl = track;
+    rulerCenterPillEl = centerPill;
+    rulerColorMarkerEl = colorMarker;
+  }
+
   function renderRuler(state, metrics) {
     if (!rulerEl) return;
     var data = getData();
     var meta = data.meta || {};
     var startY = (meta.startYear || 1899) - 2;
     var endY = (meta.endYear || 1957) + 2;
+    var colorStart = getColorEraStart();
+
+    if (!rulerTrackEl || rulerStartYear !== startY || rulerEndYear !== endY) {
+      initRuler();
+    }
+
     var ppy = metrics.effectivePixelsPerYear;
-    var showMidLabels = ppy >= 52;
-    var showYearLabels = ppy >= 105;
+    var scaleKey = ppy.toFixed(3) + ':' + startY + ':' + endY + ':' + colorStart.toFixed(3);
+    if (scaleKey !== lastRulerScaleKey) {
+      lastRulerScaleKey = scaleKey;
+      rulerTrackEl.classList.toggle('is-compact-ticks', ppy < 24);
+      rulerTrackEl.classList.toggle('is-show-mid-labels', ppy >= 52);
+      rulerTrackEl.classList.toggle('is-show-year-labels', ppy >= 105);
 
-    var key = Math.round(state.focusYear * 40) + ':' + Math.round(ppy) + ':' + Math.round(metrics.width);
-    if (key === lastRulerKey) return;
-    lastRulerKey = key;
+      for (var i = 0; i < rulerYearNodes.length; i++) {
+        var node = rulerYearNodes[i];
+        var leftPx = ((node.year - startY) * ppy).toFixed(1) + 'px';
+        node.tick.style.left = leftPx;
+        node.label.style.left = leftPx;
+      }
 
-    var parts = [];
-    for (var y = startY; y <= endY; y++) {
-      var x = metrics.yearToX(y);
-      if (x < -40 || x > metrics.width + 40) continue;
-
-      var isDecade = y % 10 === 0;
-      var isMid = y % 5 === 0;
-      var tickClass = isDecade ? 'ruler-tick-decade' : (isMid ? 'ruler-tick-mid' : 'ruler-tick-year');
-      if (!isDecade && !isMid && ppy < 24) continue;
-
-      parts.push('<div class="ruler-tick ' + tickClass + '" style="left:' + x.toFixed(1) + 'px"></div>');
-
-      if (isDecade) {
-        parts.push('<span class="ruler-label ruler-label-decade" style="left:' + x.toFixed(1) + 'px">' + y + '</span>');
-      } else if (isMid && showMidLabels) {
-        parts.push('<span class="ruler-label ruler-label-mid" style="left:' + x.toFixed(1) + 'px">' + y + '</span>');
-      } else if (showYearLabels) {
-        parts.push('<span class="ruler-label ruler-label-year" style="left:' + x.toFixed(1) + 'px">' + y + '</span>');
+      if (rulerColorMarkerEl) {
+        rulerColorMarkerEl.style.left = ((colorStart - startY) * ppy).toFixed(1) + 'px';
+        rulerColorMarkerEl.textContent = '◆ Í LIT · ' + Math.floor(colorStart);
       }
     }
 
-    var focusDisplay = Math.round(state.focusYear);
-    parts.push(
-      '<div class="ruler-center-indicator">' +
-        '<span class="ruler-center-pill">' + focusDisplay + '</span>' +
-      '</div>'
-    );
-
-    var colorStart = getColorEraStart();
-    var colorX = metrics.yearToX(colorStart);
-    if (colorX >= -70 && colorX <= metrics.width + 70) {
-      parts.push(
-        '<span class="ruler-color-marker" style="left:' + colorX.toFixed(1) + 'px">◆ Í LIT · ' + Math.floor(colorStart) + '</span>'
-      );
+    var trackX = metrics.yearToX(startY).toFixed(1);
+    if (trackX !== lastRulerTrackX) {
+      lastRulerTrackX = trackX;
+      rulerTrackEl.style.transform = 'translate3d(' + trackX + 'px, 0px, 0px)';
     }
 
-    rulerEl.innerHTML = parts.join('');
+    var focusDisplay = String(Math.round(state.focusYear));
+    if (focusDisplay !== lastRulerFocusDisplay) {
+      lastRulerFocusDisplay = focusDisplay;
+      if (rulerCenterPillEl) {
+        rulerCenterPillEl.textContent = focusDisplay;
+      }
+    }
   }
 
   function renderWatermark(state) {
@@ -1018,13 +1080,14 @@
       window.BogartTimeline.CanvasLayer.init(canvasEl, stageEl);
     }
 
+    initRuler();
     initEraBars();
     renderScrubberTicks();
     bindStageEvents();
     bindScrubberEvents();
 
     window.addEventListener('resize', function () {
-      lastRulerKey = '';
+      lastRulerTrackX = '';
       render();
     });
 
@@ -1032,7 +1095,7 @@
       var prevViewMode = window.BogartTimeline.Store.getState().viewMode;
       window.BogartTimeline.Store.subscribe(function (nextState) {
         if (nextState.viewMode === 'timeline' && prevViewMode !== 'timeline') {
-          lastRulerKey = '';
+          lastRulerTrackX = '';
           window.requestAnimationFrame(render);
         }
         prevViewMode = nextState.viewMode;
