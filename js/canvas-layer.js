@@ -14,7 +14,14 @@
   var lastState = null;
   var lastMetrics = null;
   var rafId = null;
+  var needsRender = false;
+  var needsResize = true;
   var reducedMotion = false;
+  var resizeObserver = null;
+  var visibilityBound = false;
+  var windowResizeBound = false;
+  var reducedMotionMq = null;
+  var reducedMotionHandler = null;
   var TRANSITION_HALF_PX = 130;
 
   function seededRandom(seed) {
@@ -81,19 +88,26 @@
   }
 
   function resize() {
-    if (!canvasEl || !stageEl) return;
+    if (!canvasEl || !stageEl) return false;
     var rect = stageEl.getBoundingClientRect();
-    var nextW = Math.max(1, Math.round(rect.width));
-    var nextH = Math.max(1, Math.round(rect.height));
-    var nextDpr = Math.min(2, window.devicePixelRatio || 1);
+    var nextW = Math.round(rect.width);
+    var nextH = Math.round(rect.height);
+    if (nextW <= 0 || nextH <= 0) {
+      needsResize = true;
+      return false;
+    }
 
-    if (nextW === width && nextH === height && nextDpr === dpr) return;
+    var nextDpr = Math.min(2, window.devicePixelRatio || 1);
+    needsResize = false;
+
+    if (nextW === width && nextH === height && nextDpr === dpr) return true;
 
     width = nextW;
     height = nextH;
     dpr = nextDpr;
     canvasEl.width = Math.round(width * dpr);
     canvasEl.height = Math.round(height * dpr);
+    return true;
   }
 
   function drawAtmosphere(timeSec, xColor) {
@@ -421,10 +435,29 @@
     ctx.restore();
   }
 
+  function getEffectiveState(state) {
+    if (state) return state;
+    if (window.BogartTimeline.Store && typeof window.BogartTimeline.Store.getState === 'function') {
+      return window.BogartTimeline.Store.getState();
+    }
+    return lastState;
+  }
+
+  function isPaused(state) {
+    if (document.hidden) return true;
+    var s = getEffectiveState(state);
+    if (!s || s.viewMode !== 'timeline') return true;
+    if (s.selectedEventId) return true;
+    if (s.aboutOpen) return true;
+    return false;
+  }
+
   function renderFrame(timeMs) {
-    if (!ctx || !canvasEl || !lastState || !lastMetrics) return;
-    resize();
-    if (width <= 0 || height <= 0) return;
+    if (!ctx || !canvasEl || !lastState || !lastMetrics) return false;
+    if (needsResize || width <= 0 || height <= 0) {
+      if (!resize()) return false;
+    }
+    if (width <= 0 || height <= 0) return false;
 
     var xColor = lastMetrics.yearToX(getColorStart());
 
@@ -440,17 +473,21 @@
     drawSignatureSpotlights(lastMetrics, xColor);
 
     ctx.restore();
+    return true;
   }
 
-  function startLoop() {
-    if (rafId !== null || reducedMotion) return;
-    function tick(now) {
-      rafId = null;
-      if (!lastState || lastState.viewMode !== 'timeline') return;
-      renderFrame(now);
-      rafId = window.requestAnimationFrame(tick);
+  function flushRender(now) {
+    rafId = null;
+    if (!needsRender || isPaused()) return;
+    if (renderFrame(now)) {
+      needsRender = false;
     }
-    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function scheduleRender() {
+    if (rafId !== null || !ctx || !needsRender || !lastState || !lastMetrics) return;
+    if (isPaused()) return;
+    rafId = window.requestAnimationFrame(flushRender);
   }
 
   function stopLoop() {
@@ -460,46 +497,111 @@
     }
   }
 
-  function init(canvas, stage) {
-    canvasEl = canvas || document.getElementById('stage-canvas');
-    stageEl = stage || document.getElementById('timeline-stage');
-    if (!canvasEl || !stageEl) return;
+  function stop() {
+    stopLoop();
+  }
 
+  function invalidateSize() {
+    needsResize = true;
+    needsRender = true;
+    if (ctx && lastState && lastMetrics && !isPaused()) {
+      scheduleRender();
+    }
+  }
+
+  function onVisibilityChange() {
+    if (document.hidden) {
+      stopLoop();
+    } else if (needsRender && !isPaused()) {
+      scheduleRender();
+    }
+  }
+
+  function onWindowResize() {
+    invalidateSize();
+  }
+
+  function init(canvas, stage) {
+    var nextCanvas = canvas || document.getElementById('stage-canvas');
+    var nextStage = stage || document.getElementById('timeline-stage');
+    if (!nextCanvas || !nextStage) return;
+
+    var sameTargets = nextCanvas === canvasEl && nextStage === stageEl && Boolean(ctx);
+    canvasEl = nextCanvas;
+    stageEl = nextStage;
     ctx = canvasEl.getContext('2d');
     reducedMotion = Boolean(
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     );
-    buildParticles();
-    resize();
+    needsResize = true;
 
-    if (window.matchMedia) {
-      var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      var onChange = function (e) {
+    if (!sameTargets) {
+      width = 0;
+      height = 0;
+      buildParticles();
+    }
+
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    }
+    if (windowResizeBound) {
+      window.removeEventListener('resize', onWindowResize);
+      windowResizeBound = false;
+    }
+
+    if (typeof window.ResizeObserver === 'function') {
+      resizeObserver = new window.ResizeObserver(function () {
+        invalidateSize();
+      });
+      resizeObserver.observe(stageEl);
+    } else {
+      window.addEventListener('resize', onWindowResize);
+      windowResizeBound = true;
+    }
+
+    if (!visibilityBound) {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      visibilityBound = true;
+    }
+
+    if (window.matchMedia && !reducedMotionMq) {
+      reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      reducedMotionHandler = function (e) {
         reducedMotion = Boolean(e.matches);
-        if (reducedMotion) stopLoop();
-        else startLoop();
+        needsRender = true;
+        if (isPaused()) {
+          stopLoop();
+        } else {
+          scheduleRender();
+        }
       };
-      if (mq.addEventListener) mq.addEventListener('change', onChange);
-      else if (mq.addListener) mq.addListener(onChange);
+      if (reducedMotionMq.addEventListener) {
+        reducedMotionMq.addEventListener('change', reducedMotionHandler);
+      } else if (reducedMotionMq.addListener) {
+        reducedMotionMq.addListener(reducedMotionHandler);
+      }
     }
   }
 
   function render(state, metrics) {
     lastState = state;
     lastMetrics = metrics;
+    needsRender = true;
     if (!ctx) return;
 
-    renderFrame(performance.now ? performance.now() : Date.now());
-
-    if (state && state.viewMode === 'timeline' && !reducedMotion) {
-      startLoop();
-    } else {
+    if (isPaused(state)) {
       stopLoop();
+      return;
     }
+
+    scheduleRender();
   }
 
   window.BogartTimeline.CanvasLayer = {
     init: init,
-    render: render
+    render: render,
+    invalidateSize: invalidateSize,
+    stop: stop
   };
 })();

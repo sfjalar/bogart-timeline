@@ -971,7 +971,12 @@
     if (!Store || !stageEl) return;
 
     var state = Store.getState();
-    if (state.viewMode !== 'timeline') return;
+    if (state.viewMode !== 'timeline') {
+      if (window.BogartTimeline.CanvasLayer && typeof window.BogartTimeline.CanvasLayer.stop === 'function') {
+        window.BogartTimeline.CanvasLayer.stop();
+      }
+      return;
+    }
 
     var filtered = Store.getFilteredEvents();
     var metrics = getMetrics(state);
@@ -1025,6 +1030,9 @@
 
     window.addEventListener('resize', function () {
       lastRulerKey = '';
+      if (window.BogartTimeline.CanvasLayer && typeof window.BogartTimeline.CanvasLayer.invalidateSize === 'function') {
+        window.BogartTimeline.CanvasLayer.invalidateSize();
+      }
       render();
     });
 
@@ -1033,6 +1041,9 @@
       window.BogartTimeline.Store.subscribe(function (nextState) {
         if (nextState.viewMode === 'timeline' && prevViewMode !== 'timeline') {
           lastRulerKey = '';
+          if (window.BogartTimeline.CanvasLayer && typeof window.BogartTimeline.CanvasLayer.invalidateSize === 'function') {
+            window.BogartTimeline.CanvasLayer.invalidateSize();
+          }
           window.requestAnimationFrame(render);
         }
         prevViewMode = nextState.viewMode;
