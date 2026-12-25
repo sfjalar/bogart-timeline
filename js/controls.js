@@ -129,6 +129,15 @@
       '<span aria-hidden="true">★</span>' +
       '<span>Aðeins lykilhlutverk</span>' +
       '</button>' +
+      '<button type="button" class="hdr-pill-btn is-world is-active" id="hdr-world-toggle" aria-pressed="true" title="Sýna eða fela heimsviðburði (1903–1955)">' +
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">' +
+      '<circle cx="8" cy="8" r="6"/>' +
+      '<ellipse cx="8" cy="8" rx="2.7" ry="6"/>' +
+      '<line x1="2.2" y1="6" x2="13.8" y2="6"/>' +
+      '<line x1="2.2" y1="10" x2="13.8" y2="10"/>' +
+      '</svg>' +
+      '<span>Heimsviðburðir</span>' +
+      '</button>' +
       '<span class="hdr-divider" aria-hidden="true"></span>' +
       '<div class="hdr-view-group" role="group" aria-label="Skipta um sýn">' +
       viewButtonsHtml +
@@ -154,6 +163,16 @@
         if (!store) return;
         var st = store.getState();
         store.setState({ onlySignatureRoles: !st.onlySignatureRoles });
+      });
+    }
+
+    var worldBtn = headerEl.querySelector('#hdr-world-toggle');
+    if (worldBtn) {
+      worldBtn.addEventListener('click', function () {
+        var store = getStore();
+        if (!store) return;
+        var st = store.getState();
+        store.setState({ showWorldEvents: st.showWorldEvents === false });
       });
     }
 
@@ -241,8 +260,8 @@
       '<div class="util-body">' +
       '  <div class="util-panel" data-util-panel="zoom" role="tabpanel">' +
       '    <div class="util-slider-row">' +
-      '      <div class="util-slider-head"><strong>Tímakvarði</strong><span class="util-slider-val" id="val-ppy">135 px/ár</span></div>' +
-      '      <input type="range" class="util-range" id="range-ppy" min="40" max="320" step="5" value="135">' +
+      '      <div class="util-slider-head"><strong>Tímakvarði</strong><span class="util-slider-val" id="val-ppy">260 px/ár</span></div>' +
+      '      <input type="range" class="util-range" id="range-ppy" min="40" max="460" step="5" value="260">' +
       '    </div>' +
       '    <div class="util-slider-row">' +
       '      <div class="util-slider-head"><strong>Fínstilling</strong><span class="util-slider-val" id="val-fine">1,00×</span></div>' +
@@ -329,7 +348,7 @@
       resetViewBtn.addEventListener('click', function () {
         var metaNow = getData().meta || {};
         getStore().setState({
-          pixelsPerYear: 135,
+          pixelsPerYear: 260,
           fineZoom: 1.0,
           panelScale: 1.0
         });
@@ -479,6 +498,12 @@
       if (sigBtn) {
         sigBtn.classList.toggle('is-active', !!state.onlySignatureRoles);
         sigBtn.setAttribute('aria-pressed', state.onlySignatureRoles ? 'true' : 'false');
+      }
+      var worldBtn = headerEl.querySelector('#hdr-world-toggle');
+      if (worldBtn) {
+        var showWorld = state.showWorldEvents !== false;
+        worldBtn.classList.toggle('is-active', showWorld);
+        worldBtn.setAttribute('aria-pressed', showWorld ? 'true' : 'false');
       }
       headerEl.querySelectorAll('[data-view-mode]').forEach(function (btn) {
         var active = btn.getAttribute('data-view-mode') === state.viewMode;

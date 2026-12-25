@@ -5,7 +5,7 @@
 
   var DEFAULT_CATEGORIES = ['signature', 'film', 'life', 'stage', 'award'];
   var MIN_PPY = 35;
-  var MAX_PPY = 340;
+  var MAX_PPY = 480;
   var MIN_FINE_ZOOM = 0.6;
   var MAX_FINE_ZOOM = 1.8;
   var MIN_PANEL_SCALE = 0.72;
@@ -40,17 +40,19 @@
   var state = {
     viewMode: 'timeline',
     focusYear: getDefaultFocusYear(),
-    pixelsPerYear: 135,
+    pixelsPerYear: 260,
     fineZoom: 1.0,
     panelScale: 1.0,
     activeCategories: new Set(DEFAULT_CATEGORIES),
     onlySignatureRoles: false,
     searchQuery: '',
     selectedEventId: null,
+    selectedWorldEventId: null,
     aboutOpen: false,
     utilityOpen: false,
     utilityTab: 'zoom',
-    presentationIndex: 0
+    presentationIndex: 0,
+    showWorldEvents: true
   };
 
   var listeners = [];
@@ -66,10 +68,12 @@
       onlySignatureRoles: state.onlySignatureRoles,
       searchQuery: state.searchQuery,
       selectedEventId: state.selectedEventId,
+      selectedWorldEventId: state.selectedWorldEventId,
       aboutOpen: state.aboutOpen,
       utilityOpen: state.utilityOpen,
       utilityTab: state.utilityTab,
-      presentationIndex: state.presentationIndex
+      presentationIndex: state.presentationIndex,
+      showWorldEvents: state.showWorldEvents
     };
   }
 
@@ -232,7 +236,26 @@
 
     if (patch.selectedEventId !== undefined && patch.selectedEventId !== state.selectedEventId) {
       state.selectedEventId = patch.selectedEventId;
+      if (state.selectedEventId !== null) {
+        state.selectedWorldEventId = null;
+      }
       changed = true;
+    }
+
+    if (patch.selectedWorldEventId !== undefined && patch.selectedWorldEventId !== state.selectedWorldEventId) {
+      state.selectedWorldEventId = patch.selectedWorldEventId;
+      if (state.selectedWorldEventId !== null) {
+        state.selectedEventId = null;
+      }
+      changed = true;
+    }
+
+    if (patch.showWorldEvents !== undefined) {
+      var nextShowWorld = Boolean(patch.showWorldEvents);
+      if (nextShowWorld !== state.showWorldEvents) {
+        state.showWorldEvents = nextShowWorld;
+        changed = true;
+      }
     }
 
     if (patch.aboutOpen !== undefined) {
@@ -322,6 +345,7 @@
 
     if (shouldOpen) {
       patch.selectedEventId = target.id;
+      patch.selectedWorldEventId = null;
       patch.aboutOpen = false;
       patch.utilityOpen = false;
     }
@@ -372,6 +396,53 @@
     });
   }
 
+  function openWorldEvent(id) {
+    var worldEvents = getData().worldEvents || [];
+    var target = null;
+    for (var i = 0; i < worldEvents.length; i++) {
+      if (worldEvents[i].id === id) {
+        target = worldEvents[i];
+        break;
+      }
+    }
+    if (!target) return;
+
+    setState({
+      selectedWorldEventId: target.id,
+      selectedEventId: null,
+      aboutOpen: false,
+      utilityOpen: false,
+      focusYear: typeof target.decimalYear === 'number' ? target.decimalYear : target.year
+    });
+  }
+
+  function stepWorldEvent(delta) {
+    var worldEvents = getData().worldEvents || [];
+    if (worldEvents.length === 0) return;
+
+    var currentIdx = -1;
+    if (state.selectedWorldEventId) {
+      for (var i = 0; i < worldEvents.length; i++) {
+        if (worldEvents[i].id === state.selectedWorldEventId) {
+          currentIdx = i;
+          break;
+        }
+      }
+    }
+    if (currentIdx === -1) currentIdx = 0;
+
+    var step = Number(delta) || 0;
+    var nextIdx = (currentIdx + step) % worldEvents.length;
+    if (nextIdx < 0) nextIdx += worldEvents.length;
+
+    var target = worldEvents[nextIdx];
+    setState({
+      selectedWorldEventId: target.id,
+      selectedEventId: null,
+      focusYear: typeof target.decimalYear === 'number' ? target.decimalYear : target.year
+    });
+  }
+
   function resetFilters() {
     setState({
       activeCategories: new Set(DEFAULT_CATEGORIES),
@@ -387,6 +458,8 @@
     getFilteredEvents: getFilteredEvents,
     focusOnEvent: focusOnEvent,
     stepEvent: stepEvent,
+    openWorldEvent: openWorldEvent,
+    stepWorldEvent: stepWorldEvent,
     resetFilters: resetFilters
   };
 })();
