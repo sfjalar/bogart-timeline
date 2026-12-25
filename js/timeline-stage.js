@@ -4,6 +4,7 @@
   window.BogartTimeline = window.BogartTimeline || {};
 
   var stageEl = null;
+  var backdropColorEl = null;
   var canvasEl = null;
   var watermarkEl = null;
   var rulerEl = null;
@@ -36,6 +37,7 @@
   var lastRulerKey = '';
   var lastMarkerKey = '';
   var lastWatermark = '';
+  var lastColorSplitX = null;
 
   function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
@@ -349,9 +351,17 @@
       arm: arm,
       dot: dot,
       card: card,
+      isVisible: null,
+      needsMeasure: true,
       measuredW: ev.signatureRole ? 268 : (ev.panelStyle === 'portrait' ? 236 : 248),
       measuredH: ev.panelStyle === 'image-top' ? (ev.signatureRole ? 260 : 230) : (ev.panelStyle === 'portrait' ? 232 : 168)
     };
+  }
+
+  function invalidateCardMeasurements() {
+    cardNodeMap.forEach(function (entry) {
+      entry.needsMeasure = true;
+    });
   }
 
   function syncCardPool(filteredEvents) {
@@ -558,46 +568,72 @@
       maxBottomY - Math.round(verticalSpan * (compact ? 0.56 : 0.62))  // lane 2 (upper)
     ];
 
-    var visibleEntries = [];
+    var visibleCandidates = [];
 
+    // Pass 1: visibility writes only (avoid interleaving writes and layout reads)
     for (var i = 0; i < filteredEvents.length; i++) {
       var ev = filteredEvents[i];
       var entry = cardNodeMap.get(ev.id);
       if (!entry) continue;
 
       var trueX = metrics.yearToX(typeof ev.decimalYear === 'number' ? ev.decimalYear : ev.year);
-      if (trueX < -420 || trueX > metrics.width + 420) {
-        entry.anchor.style.display = 'none';
-        continue;
+      var shouldBeVisible = !(trueX < -420 || trueX > metrics.width + 420);
+
+      if (entry.isVisible !== shouldBeVisible) {
+        entry.isVisible = shouldBeVisible;
+        entry.anchor.style.display = shouldBeVisible ? 'block' : 'none';
       }
 
-      entry.anchor.style.display = 'block';
-      var laneIdx = typeof ev.lane === 'number' ? clamp(Math.round(ev.lane), 0, 2) : (i % 3);
-      var rawBase = typeof ev.scale === 'number' ? ev.scale : (ev.signatureRole ? 1.12 : 0.96);
+      if (shouldBeVisible) {
+        var laneIdx = typeof ev.lane === 'number' ? clamp(Math.round(ev.lane), 0, 2) : (i % 3);
+        visibleCandidates.push({
+          entry: entry,
+          ev: ev,
+          trueX: trueX,
+          laneIdx: laneIdx
+        });
+      }
+    }
+
+    var visibleEntries = [];
+
+    // Pass 2: batched measurement reads only for newly visible or invalidated cards
+    for (var m = 0; m < visibleCandidates.length; m++) {
+      var cand = visibleCandidates[m];
+      var cEntry = cand.entry;
+      var cEv = cand.ev;
+
+      if (cEntry.needsMeasure) {
+        var measuredW = cEntry.card.offsetWidth;
+        var measuredH = cEntry.card.offsetHeight;
+        if (measuredW > 0 && measuredH > 0) {
+          cEntry.measuredW = measuredW;
+          cEntry.measuredH = measuredH;
+          cEntry.needsMeasure = false;
+        }
+      }
+
+      var rawBase = typeof cEv.scale === 'number' ? cEv.scale : (cEv.signatureRole ? 1.12 : 0.96);
       // Keep Signature cards prominently larger while preventing tall cards from colliding across lanes
-      var cappedBase = ev.signatureRole ? clamp(rawBase * 0.88, 1.02, 1.12) : clamp(rawBase * 0.94, 0.84, 0.98);
+      var cappedBase = cEv.signatureRole ? clamp(rawBase * 0.88, 1.02, 1.12) : clamp(rawBase * 0.94, 0.84, 0.98);
       var effScale = clamp(cappedBase * pScale * (compact ? 0.88 : 1.0), 0.66, compact ? 1.04 : 1.24);
 
-      // Measure actual rendered size once when visible
-      var cardW = entry.card.offsetWidth || entry.measuredW;
-      var cardH = entry.card.offsetHeight || entry.measuredH;
-      entry.measuredW = cardW;
-      entry.measuredH = cardH;
-
+      var cardW = cEntry.measuredW;
+      var cardH = cEntry.measuredH;
       var visualW = cardW * effScale;
       var visualH = cardH * effScale;
 
       var minAllowedBottom = Math.min(maxBottomY, usableTop + visualH);
-      var bottomY = clamp(laneBottomY[laneIdx], minAllowedBottom, maxBottomY);
+      var bottomY = clamp(laneBottomY[cand.laneIdx], minAllowedBottom, maxBottomY);
 
       visibleEntries.push({
-        entry: entry,
-        ev: ev,
-        trueX: trueX,
-        cardX: trueX,
+        entry: cEntry,
+        ev: cEv,
+        trueX: cand.trueX,
+        cardX: cand.trueX,
         bottomY: bottomY,
         topY: bottomY - visualH,
-        lane: laneIdx,
+        lane: cand.laneIdx,
         scale: effScale,
         visualW: visualW,
         visualH: visualH
@@ -758,7 +794,9 @@
     }
 
     var colorPct = yearToScrubberPct(getColorEraStart());
-    document.documentElement.style.setProperty('--scrubber-color-pct', colorPct.toFixed(2) + '%');
+    if (scrubberEl) {
+      scrubberEl.style.setProperty('--scrubber-color-pct', colorPct.toFixed(2) + '%');
+    }
     parts.push(
       '<div class="scrubber-color-divider" style="left:' + colorPct.toFixed(3) + '%" title="Litmyndatímabilið hefst (1951)"></div>'
     );
@@ -977,10 +1015,11 @@
     var metrics = getMetrics(state);
     var colorStart = getColorEraStart();
     var colorSplitX = Math.round(metrics.yearToX(colorStart));
-    var scrubberColorPct = yearToScrubberPct(colorStart);
 
-    document.documentElement.style.setProperty('--color-split-x', colorSplitX + 'px');
-    document.documentElement.style.setProperty('--scrubber-color-pct', scrubberColorPct.toFixed(2) + '%');
+    if (backdropColorEl && colorSplitX !== lastColorSplitX) {
+      lastColorSplitX = colorSplitX;
+      backdropColorEl.style.setProperty('--color-split-x', colorSplitX + 'px');
+    }
     document.body.classList.toggle('is-color-era', state.focusYear >= colorStart);
 
     renderWatermark(state);
@@ -997,6 +1036,7 @@
 
   function init() {
     stageEl = document.getElementById('timeline-stage');
+    backdropColorEl = document.getElementById('backdrop-color');
     canvasEl = document.getElementById('stage-canvas');
     watermarkEl = document.getElementById('watermark-year');
     rulerEl = document.getElementById('time-ruler');
@@ -1025,8 +1065,16 @@
 
     window.addEventListener('resize', function () {
       lastRulerKey = '';
+      invalidateCardMeasurements();
       render();
     });
+
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+      document.fonts.ready.then(function () {
+        invalidateCardMeasurements();
+        render();
+      });
+    }
 
     if (window.BogartTimeline.Store) {
       var prevViewMode = window.BogartTimeline.Store.getState().viewMode;
