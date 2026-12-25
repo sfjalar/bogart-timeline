@@ -84,11 +84,32 @@
     return true;
   }
 
-  function notify() {
-    var snapshot = cloneState();
+  function hasIntersection(setA, setB) {
+    var smaller = setA.size <= setB.size ? setA : setB;
+    var larger = setA.size <= setB.size ? setB : setA;
+    var iter = smaller.values();
+    var item = iter.next();
+    while (!item.done) {
+      if (larger.has(item.value)) return true;
+      item = iter.next();
+    }
+    return false;
+  }
+
+  function notify(changedKeys) {
+    var matching = [];
     for (var i = 0; i < listeners.length; i++) {
+      var entry = listeners[i];
+      if (!entry.keys || !changedKeys || hasIntersection(entry.keys, changedKeys)) {
+        matching.push(entry.fn);
+      }
+    }
+    if (matching.length === 0) return;
+
+    var snapshot = cloneState();
+    for (var j = 0; j < matching.length; j++) {
       try {
-        listeners[i](snapshot);
+        matching[j](snapshot);
       } catch (err) {
         if (window.console && console.error) {
           console.error('[BogartTimeline.Store] listener error:', err);
@@ -164,19 +185,20 @@
 
   function setState(patch) {
     if (!patch || typeof patch !== 'object') return;
-    var changed = false;
+    var changedKeys = new Set();
+    var prevPresentationIndex = state.presentationIndex;
     var bounds = getYearBounds();
 
     if (patch.viewMode !== undefined && patch.viewMode !== state.viewMode) {
       state.viewMode = patch.viewMode;
-      changed = true;
+      changedKeys.add('viewMode');
     }
 
     if (patch.focusYear !== undefined && typeof patch.focusYear === 'number' && !isNaN(patch.focusYear)) {
       var nextYear = clamp(patch.focusYear, bounds.start, bounds.end);
       if (nextYear !== state.focusYear) {
         state.focusYear = nextYear;
-        changed = true;
+        changedKeys.add('focusYear');
       }
     }
 
@@ -184,7 +206,7 @@
       var nextPpy = clamp(patch.pixelsPerYear, MIN_PPY, MAX_PPY);
       if (nextPpy !== state.pixelsPerYear) {
         state.pixelsPerYear = nextPpy;
-        changed = true;
+        changedKeys.add('pixelsPerYear');
       }
     }
 
@@ -192,7 +214,7 @@
       var nextZoom = clamp(patch.fineZoom, MIN_FINE_ZOOM, MAX_FINE_ZOOM);
       if (nextZoom !== state.fineZoom) {
         state.fineZoom = nextZoom;
-        changed = true;
+        changedKeys.add('fineZoom');
       }
     }
 
@@ -200,7 +222,7 @@
       var nextScale = clamp(patch.panelScale, MIN_PANEL_SCALE, MAX_PANEL_SCALE);
       if (nextScale !== state.panelScale) {
         state.panelScale = nextScale;
-        changed = true;
+        changedKeys.add('panelScale');
       }
     }
 
@@ -210,7 +232,7 @@
         : new Set(Array.isArray(patch.activeCategories) ? patch.activeCategories : []);
       if (!setsEqual(nextCats, state.activeCategories)) {
         state.activeCategories = nextCats;
-        changed = true;
+        changedKeys.add('activeCategories');
       }
     }
 
@@ -218,7 +240,7 @@
       var nextOnlySig = Boolean(patch.onlySignatureRoles);
       if (nextOnlySig !== state.onlySignatureRoles) {
         state.onlySignatureRoles = nextOnlySig;
-        changed = true;
+        changedKeys.add('onlySignatureRoles');
       }
     }
 
@@ -226,20 +248,20 @@
       var nextQuery = String(patch.searchQuery);
       if (nextQuery !== state.searchQuery) {
         state.searchQuery = nextQuery;
-        changed = true;
+        changedKeys.add('searchQuery');
       }
     }
 
     if (patch.selectedEventId !== undefined && patch.selectedEventId !== state.selectedEventId) {
       state.selectedEventId = patch.selectedEventId;
-      changed = true;
+      changedKeys.add('selectedEventId');
     }
 
     if (patch.aboutOpen !== undefined) {
       var nextAbout = Boolean(patch.aboutOpen);
       if (nextAbout !== state.aboutOpen) {
         state.aboutOpen = nextAbout;
-        changed = true;
+        changedKeys.add('aboutOpen');
       }
     }
 
@@ -247,34 +269,54 @@
       var nextUtil = Boolean(patch.utilityOpen);
       if (nextUtil !== state.utilityOpen) {
         state.utilityOpen = nextUtil;
-        changed = true;
+        changedKeys.add('utilityOpen');
       }
     }
 
     if (patch.utilityTab !== undefined && patch.utilityTab !== state.utilityTab) {
       state.utilityTab = patch.utilityTab;
-      changed = true;
+      changedKeys.add('utilityTab');
     }
 
     if (patch.presentationIndex !== undefined && typeof patch.presentationIndex === 'number' && !isNaN(patch.presentationIndex)) {
       var nextIdx = Math.floor(patch.presentationIndex);
       if (nextIdx !== state.presentationIndex) {
         state.presentationIndex = nextIdx;
-        changed = true;
+        changedKeys.add('presentationIndex');
       }
     }
 
-    if (changed) {
+    if (
+      changedKeys.has('activeCategories') ||
+      changedKeys.has('onlySignatureRoles') ||
+      changedKeys.has('searchQuery') ||
+      changedKeys.has('presentationIndex')
+    ) {
       clampPresentationIndex();
-      notify();
+      if (state.presentationIndex !== prevPresentationIndex) {
+        changedKeys.add('presentationIndex');
+      } else {
+        changedKeys.delete('presentationIndex');
+      }
+    }
+
+    if (changedKeys.size > 0) {
+      notify(changedKeys);
     }
   }
 
-  function subscribe(fn) {
+  function subscribe(fn, keys) {
     if (typeof fn !== 'function') return function () {};
-    listeners.push(fn);
+    var keysSet = null;
+    if (keys instanceof Set) {
+      keysSet = new Set(keys);
+    } else if (Array.isArray(keys)) {
+      keysSet = new Set(keys);
+    }
+    var entry = { fn: fn, keys: keysSet };
+    listeners.push(entry);
     return function unsubscribe() {
-      var idx = listeners.indexOf(fn);
+      var idx = listeners.indexOf(entry);
       if (idx !== -1) listeners.splice(idx, 1);
     };
   }
@@ -334,7 +376,7 @@
         if (updated[k].id === id) {
           if (state.presentationIndex !== k) {
             state.presentationIndex = k;
-            notify();
+            notify(new Set(['presentationIndex']));
           }
           break;
         }

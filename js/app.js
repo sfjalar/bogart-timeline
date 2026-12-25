@@ -160,7 +160,7 @@
           lastViewMode = nextMode;
           syncViewVisibility(state);
         }
-      });
+      }, ['viewMode']);
       var initial = NS.Store.getState();
       lastViewMode = initial ? initial.viewMode : 'timeline';
       syncViewVisibility(initial);

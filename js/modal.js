@@ -306,9 +306,9 @@
     lastAboutOpen = true;
   }
 
-  function render() {
+  function render(snapshot) {
     if (!NS.Store) return;
-    var state = NS.Store.getState();
+    var state = (snapshot && typeof snapshot === 'object') ? snapshot : NS.Store.getState();
     renderEventModal(state);
     renderAboutModal(state);
   }
@@ -333,7 +333,13 @@
     }
 
     if (NS.Store && typeof NS.Store.subscribe === 'function') {
-      NS.Store.subscribe(render);
+      NS.Store.subscribe(render, [
+        'selectedEventId',
+        'aboutOpen',
+        'activeCategories',
+        'onlySignatureRoles',
+        'searchQuery'
+      ]);
     }
     initialized = true;
     render();

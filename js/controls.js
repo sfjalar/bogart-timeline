@@ -466,12 +466,10 @@
     return Number(num).toFixed(2).replace('.', ',');
   }
 
-  function render() {
+  function render(snapshot) {
     var store = getStore();
     if (!store) return;
-    var state = store.getState();
-    var filtered = store.getFilteredEvents();
-    var total = (getData().events || []).length;
+    var state = (snapshot && typeof snapshot === 'object') ? snapshot : store.getState();
 
     // Header sync
     if (headerEl) {
@@ -523,6 +521,8 @@
         searchInputEl.value = state.searchQuery || '';
       }
       if (state.utilityOpen && tab === 'search') {
+        var filtered = store.getFilteredEvents();
+        var total = (getData().events || []).length;
         var searchKey = total + '::' + filtered.map(function (e) { return e.id; }).join('|');
         if (searchKey !== lastSearchKey) {
           lastSearchKey = searchKey;
@@ -564,7 +564,18 @@
 
     var store = getStore();
     if (store && typeof store.subscribe === 'function') {
-      store.subscribe(render);
+      store.subscribe(render, [
+        'viewMode',
+        'pixelsPerYear',
+        'fineZoom',
+        'panelScale',
+        'activeCategories',
+        'onlySignatureRoles',
+        'searchQuery',
+        'utilityOpen',
+        'utilityTab',
+        'showGraph'
+      ]);
     }
     initialized = true;
     render();

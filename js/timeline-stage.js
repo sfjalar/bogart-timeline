@@ -966,11 +966,11 @@
   /* ========================================================================
      Public Lifecycle
      ======================================================================== */
-  function render() {
+  function render(snapshot) {
     var Store = window.BogartTimeline.Store;
     if (!Store || !stageEl) return;
 
-    var state = Store.getState();
+    var state = (snapshot && typeof snapshot === 'object') ? snapshot : Store.getState();
     if (state.viewMode !== 'timeline') return;
 
     var filtered = Store.getFilteredEvents();
@@ -1033,11 +1033,24 @@
       window.BogartTimeline.Store.subscribe(function (nextState) {
         if (nextState.viewMode === 'timeline' && prevViewMode !== 'timeline') {
           lastRulerKey = '';
-          window.requestAnimationFrame(render);
+          window.requestAnimationFrame(function () {
+            render();
+          });
         }
         prevViewMode = nextState.viewMode;
-        render();
-      });
+        render(nextState);
+      }, [
+        'viewMode',
+        'focusYear',
+        'pixelsPerYear',
+        'fineZoom',
+        'panelScale',
+        'activeCategories',
+        'onlySignatureRoles',
+        'searchQuery',
+        'selectedEventId',
+        'showGraph'
+      ]);
     }
 
     render();
