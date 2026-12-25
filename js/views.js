@@ -169,7 +169,7 @@
       }
       var ev = entry.item;
       var cat = getCategory(ev.category);
-      var mediaHtml = getCardMedia(ev, { view: 'pinboard', eager: true });
+      var mediaHtml = getCardMedia(ev, { view: 'pinboard' });
       var portraitClass = ev.imageKey === 'bogart-portrait' ? ' is-portrait' : '';
       var isColorEv = isColorEraEvent(ev);
       var metaLines = [];
@@ -221,7 +221,7 @@
       }
       var ev = entry.item;
       var cat = getCategory(ev.category);
-      var mediaHtml = getCardMedia(ev, { view: 'list', thumb: true, eager: true });
+      var mediaHtml = getCardMedia(ev, { view: 'list', thumb: true });
       var isColorEv = isColorEraEvent(ev);
       var metaParts = [];
       if (ev.role) metaParts.push('<span><strong>Hlutverk:</strong> ' + esc(ev.role) + '</span>');
@@ -426,9 +426,9 @@
     });
   }
 
-  function render() {
+  function render(snapshot) {
     if (!containerEl || !NS.Store) return;
-    var state = NS.Store.getState();
+    var state = (snapshot && typeof snapshot === 'object') ? snapshot : NS.Store.getState();
 
     if (state.viewMode === 'timeline') {
       containerEl.hidden = true;
@@ -484,7 +484,14 @@
       }, { passive: true });
     }
     if (NS.Store && typeof NS.Store.subscribe === 'function') {
-      NS.Store.subscribe(render);
+      NS.Store.subscribe(render, [
+        'viewMode',
+        'activeCategories',
+        'onlySignatureRoles',
+        'searchQuery',
+        'presentationIndex',
+        'showWorldEvents'
+      ]);
     }
     initialized = true;
     render();
