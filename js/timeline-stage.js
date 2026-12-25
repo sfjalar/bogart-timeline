@@ -1250,7 +1250,12 @@
     if (!Store || !stageEl) return;
 
     var state = (snapshot && typeof snapshot === 'object') ? snapshot : Store.getState();
-    if (state.viewMode !== 'timeline') return;
+    if (state.viewMode !== 'timeline') {
+      if (window.BogartTimeline.CanvasLayer && typeof window.BogartTimeline.CanvasLayer.stop === 'function') {
+        window.BogartTimeline.CanvasLayer.stop();
+      }
+      return;
+    }
 
     var filtered = Store.getFilteredEvents();
     var metrics = getMetrics(state);
@@ -1310,6 +1315,9 @@
     window.addEventListener('resize', function () {
       lastRulerTrackX = '';
       invalidateCardMeasurements();
+      if (window.BogartTimeline.CanvasLayer && typeof window.BogartTimeline.CanvasLayer.invalidateSize === 'function') {
+        window.BogartTimeline.CanvasLayer.invalidateSize();
+      }
       render();
     });
 
@@ -1325,6 +1333,9 @@
       window.BogartTimeline.Store.subscribe(function (nextState) {
         if (nextState.viewMode === 'timeline' && prevViewMode !== 'timeline') {
           lastRulerTrackX = '';
+          if (window.BogartTimeline.CanvasLayer && typeof window.BogartTimeline.CanvasLayer.invalidateSize === 'function') {
+            window.BogartTimeline.CanvasLayer.invalidateSize();
+          }
           window.requestAnimationFrame(function () {
             render();
           });
@@ -1342,7 +1353,8 @@
         'searchQuery',
         'selectedEventId',
         'selectedWorldEventId',
-        'showWorldEvents'
+        'showWorldEvents',
+        'aboutOpen'
       ]);
     }
 
