@@ -117,7 +117,7 @@
           var meta = (NS.DATA && NS.DATA.meta) || {};
           var minY = typeof meta.startYear === 'number' ? meta.startYear : 1899;
           var maxY = typeof meta.endYear === 'number' ? meta.endYear : 1957;
-          var scale = Math.max(0.4, (Number(state.pixelsPerYear) || 135) * (Number(state.fineZoom) || 1) / 135);
+          var scale = Math.max(0.4, (Number(state.pixelsPerYear) || 260) * (Number(state.fineZoom) || 1) / 135);
           var stepYears = 1.6 / scale;
           var targetYear = Math.min(maxY, Math.max(minY, (Number(state.focusYear) || 1942) + delta * stepYears));
           if (NS.TimelineStage && typeof NS.TimelineStage.focusYearSmooth === 'function') {

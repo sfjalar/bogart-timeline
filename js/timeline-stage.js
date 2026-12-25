@@ -76,7 +76,7 @@
     var w = Math.max(320, rect.width || window.innerWidth);
     var h = Math.max(360, rect.height || (window.innerHeight - 110));
     var rulerHeight = w <= 980 ? 46 : 52;
-    var ppy = Math.max(22, (state.pixelsPerYear || 135) * (state.fineZoom || 1));
+    var ppy = Math.max(22, (state.pixelsPerYear || 260) * (state.fineZoom || 1));
     var focusYear = state.focusYear || 1942;
     var centerX = w * 0.5;
     var floorH = clamp(Math.round(h * 0.145), 72, 118);

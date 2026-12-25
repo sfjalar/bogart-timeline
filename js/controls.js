@@ -260,8 +260,8 @@
       '<div class="util-body">' +
       '  <div class="util-panel" data-util-panel="zoom" role="tabpanel">' +
       '    <div class="util-slider-row">' +
-      '      <div class="util-slider-head"><strong>Tímakvarði</strong><span class="util-slider-val" id="val-ppy">135 px/ár</span></div>' +
-      '      <input type="range" class="util-range" id="range-ppy" min="40" max="320" step="5" value="135">' +
+      '      <div class="util-slider-head"><strong>Tímakvarði</strong><span class="util-slider-val" id="val-ppy">260 px/ár</span></div>' +
+      '      <input type="range" class="util-range" id="range-ppy" min="40" max="460" step="5" value="260">' +
       '    </div>' +
       '    <div class="util-slider-row">' +
       '      <div class="util-slider-head"><strong>Fínstilling</strong><span class="util-slider-val" id="val-fine">1,00×</span></div>' +
@@ -348,7 +348,7 @@
       resetViewBtn.addEventListener('click', function () {
         var metaNow = getData().meta || {};
         getStore().setState({
-          pixelsPerYear: 135,
+          pixelsPerYear: 260,
           fineZoom: 1.0,
           panelScale: 1.0
         });

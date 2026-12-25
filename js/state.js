@@ -5,7 +5,7 @@
 
   var DEFAULT_CATEGORIES = ['signature', 'film', 'life', 'stage', 'award'];
   var MIN_PPY = 35;
-  var MAX_PPY = 340;
+  var MAX_PPY = 480;
   var MIN_FINE_ZOOM = 0.6;
   var MAX_FINE_ZOOM = 1.8;
   var MIN_PANEL_SCALE = 0.72;
@@ -40,7 +40,7 @@
   var state = {
     viewMode: 'timeline',
     focusYear: getDefaultFocusYear(),
-    pixelsPerYear: 135,
+    pixelsPerYear: 260,
     fineZoom: 1.0,
     panelScale: 1.0,
     activeCategories: new Set(DEFAULT_CATEGORIES),
