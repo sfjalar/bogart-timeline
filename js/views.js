@@ -169,7 +169,7 @@
       }
       var ev = entry.item;
       var cat = getCategory(ev.category);
-      var mediaHtml = getCardMedia(ev, { view: 'pinboard', eager: true });
+      var mediaHtml = getCardMedia(ev, { view: 'pinboard' });
       var portraitClass = ev.imageKey === 'bogart-portrait' ? ' is-portrait' : '';
       var isColorEv = isColorEraEvent(ev);
       var metaLines = [];
@@ -221,7 +221,7 @@
       }
       var ev = entry.item;
       var cat = getCategory(ev.category);
-      var mediaHtml = getCardMedia(ev, { view: 'list', thumb: true, eager: true });
+      var mediaHtml = getCardMedia(ev, { view: 'list', thumb: true });
       var isColorEv = isColorEraEvent(ev);
       var metaParts = [];
       if (ev.role) metaParts.push('<span><strong>Hlutverk:</strong> ' + esc(ev.role) + '</span>');
