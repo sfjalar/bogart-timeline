@@ -1,0 +1,1299 @@
+/* ==========================================================================
+   Humphrey Bogart ChronoFlo Timeline — Stage, Cards, Ruler & Scrubber
+   ========================================================================== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background-color: var(--bg-deep);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.app-body {
+  position: relative;
+  background-color: #0b0b0d;
+}
+
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.app-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('../assets/images/backdrop-noir.png');
+  background-size: cover;
+  background-position: center;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+#backdrop-bw {
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 90% 58% at 50% 44%, rgba(62, 62, 70, 0.72) 0%, rgba(28, 28, 33, 0.62) 48%, rgba(11, 11, 13, 0.94) 100%),
+    radial-gradient(circle at 18% 18%, rgba(115, 115, 126, 0.24) 0%, transparent 45%),
+    radial-gradient(circle at 82% 24%, rgba(165, 165, 174, 0.14) 0%, transparent 40%),
+    linear-gradient(180deg, #101013 0%, #1c1c21 48%, #0b0b0d 100%);
+}
+
+#backdrop-bw::before {
+  filter: grayscale(100%) contrast(1.12) brightness(0.95);
+  opacity: 0.36;
+}
+
+#backdrop-color {
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 90% 58% at 50% 44%, rgba(92, 34, 92, 0.78) 0%, rgba(44, 18, 48, 0.60) 46%, rgba(18, 9, 24, 0.92) 100%),
+    radial-gradient(circle at 18% 18%, rgba(56, 152, 168, 0.24) 0%, transparent 44%),
+    radial-gradient(circle at 52% 28%, rgba(229, 185, 92, 0.20) 0%, transparent 42%),
+    radial-gradient(circle at 82% 22%, rgba(196, 78, 146, 0.26) 0%, transparent 42%),
+    linear-gradient(180deg, #1d0d24 0%, #2f1232 48%, #13091a 100%);
+}
+
+#backdrop-color::before {
+  opacity: 0.42;
+}
+
+body:not(.is-alt-view) #backdrop-color {
+  mask-image: linear-gradient(90deg, transparent calc(var(--color-split-x, 150vw) - 130px), #000 calc(var(--color-split-x, 150vw) + 130px));
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--color-split-x, 150vw) - 130px), #000 calc(var(--color-split-x, 150vw) + 130px));
+}
+
+body.is-alt-view #backdrop-color {
+  mask-image: none;
+  -webkit-mask-image: none;
+  opacity: var(--color-era-progress, 0);
+  transition: opacity 0.5s ease;
+}
+
+/* Global accessible focus ring */
+:focus-visible {
+  outline: 2px solid var(--color-gold-bright);
+  outline-offset: 2px;
+}
+
+/* Header container base (contents populated by js/controls.js) */
+#app-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-height);
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: linear-gradient(180deg, rgba(14, 14, 17, 0.88) 0%, rgba(22, 22, 26, 0.64) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: background 0.5s ease, border-color 0.5s ease;
+}
+
+body.is-color-era #app-header {
+  background: linear-gradient(180deg, rgba(22, 10, 26, 0.88) 0%, rgba(34, 15, 38, 0.64) 100%);
+  border-bottom-color: rgba(242, 209, 121, 0.18);
+}
+
+/* ==========================================================================
+   Main Timeline Stage
+   ========================================================================== */
+#timeline-stage {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  bottom: var(--scrubber-height);
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  z-index: 2;
+  background: transparent;
+}
+
+#timeline-stage.is-dragging {
+  cursor: grabbing;
+}
+
+#timeline-stage:focus-visible {
+  outline-offset: -2px;
+}
+
+#stage-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: var(--z-canvas);
+}
+
+/* Large faint watermark year behind cards */
+#watermark-year {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  transform: translate(-50%, -54%);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(7rem, 22vw, 17.5rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.055);
+  text-shadow: 0 0 80px rgba(229, 185, 92, 0.06);
+  pointer-events: none;
+  z-index: var(--z-watermark);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Edge atmospheric fades */
+.stage-edge-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 88px;
+  pointer-events: none;
+  z-index: var(--z-edge-fade);
+}
+
+.stage-edge-fade-left {
+  left: 0;
+  background: linear-gradient(90deg, rgba(14, 14, 17, 0.84) 0%, rgba(14, 14, 17, 0.36) 45%, transparent 100%);
+  transition: background 0.5s ease;
+}
+
+.stage-edge-fade-right {
+  right: 0;
+  background: linear-gradient(270deg, rgba(14, 14, 17, 0.84) 0%, rgba(14, 14, 17, 0.36) 45%, transparent 100%);
+  transition: background 0.5s ease;
+}
+
+body.is-color-era .stage-edge-fade-left {
+  background: linear-gradient(90deg, rgba(16, 8, 22, 0.84) 0%, rgba(16, 8, 22, 0.34) 45%, transparent 100%);
+}
+
+body.is-color-era .stage-edge-fade-right {
+  background: linear-gradient(270deg, rgba(16, 8, 22, 0.84) 0%, rgba(16, 8, 22, 0.34) 45%, transparent 100%);
+}
+
+/* ==========================================================================
+   Top Translucent Time Ruler
+   ========================================================================== */
+#time-ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--ruler-height);
+  background: linear-gradient(180deg, rgba(14, 14, 17, 0.76) 0%, rgba(24, 24, 29, 0.36) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: var(--z-ruler);
+  transition: background 0.5s ease, border-color 0.5s ease;
+}
+
+body.is-color-era #time-ruler {
+  background: linear-gradient(180deg, rgba(22, 10, 26, 0.76) 0%, rgba(36, 15, 42, 0.36) 100%);
+  border-bottom-color: rgba(242, 209, 121, 0.22);
+}
+
+.ruler-color-marker {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 4px 4px 0 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(229, 185, 92, 0.88) 0%, rgba(196, 78, 146, 0.88) 52%, rgba(56, 152, 168, 0.88) 100%);
+  box-shadow: 0 0 12px rgba(229, 185, 92, 0.45);
+  white-space: nowrap;
+  z-index: 3;
+}
+}
+
+.ruler-tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  transform: translateX(-50%);
+}
+
+.ruler-tick-year {
+  height: 8px;
+}
+
+.ruler-tick-mid {
+  height: 14px;
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.ruler-tick-decade {
+  height: 22px;
+  width: 1.5px;
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.ruler-label {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ruler-label-decade {
+  top: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.90);
+}
+
+.ruler-label-mid {
+  top: 16px;
+  font-size: 10px;
+  font-weight: 500;
+  color: rgba(235, 224, 242, 0.64);
+}
+
+.ruler-label-year {
+  top: 22px;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: rgba(220, 206, 230, 0.50);
+}
+
+.ruler-center-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.ruler-center-indicator::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 8px solid var(--color-gold);
+  filter: drop-shadow(0 0 6px rgba(229, 185, 92, 0.7));
+}
+
+.ruler-center-indicator::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 0;
+  left: -0.5px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(229, 185, 92, 0.78), rgba(229, 185, 92, 0.16));
+}
+
+.ruler-center-pill {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-dark);
+  background: linear-gradient(180deg, var(--color-gold-bright) 0%, var(--color-gold) 100%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Era Duration Bars
+   ========================================================================== */
+#era-bars-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--ruler-height);
+  bottom: 0;
+  pointer-events: none;
+  z-index: var(--z-eras);
+}
+
+.era-bar {
+  position: absolute;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(176, 132, 181, 0.20);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0;
+  color: var(--text-primary);
+  text-align: left;
+  box-shadow: 0 4px 16px rgba(6, 2, 10, 0.26);
+  transition: filter var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.era-bar:hover {
+  filter: brightness(1.18);
+  border-color: rgba(255, 255, 255, 0.56);
+}
+
+.era-bar.is-active {
+  border-color: rgba(242, 209, 121, 0.72);
+  box-shadow: 0 4px 18px rgba(6, 2, 10, 0.4), 0 0 14px rgba(229, 185, 92, 0.2);
+}
+
+.era-bar-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  will-change: transform;
+}
+
+.era-bar-title {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+.era-bar-range {
+  font-weight: 500;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.76);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   2.5D Event Cards Layer
+   ========================================================================== */
+#cards-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-cards);
+}
+
+.card-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.card-stem {
+  position: absolute;
+  width: 1px;
+  left: 0;
+  top: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.06));
+  pointer-events: none;
+}
+
+.card-stem.is-signature-stem {
+  width: 1.5px;
+  background: linear-gradient(180deg, rgba(242, 209, 121, 0.85), rgba(229, 185, 92, 0.14));
+  box-shadow: 0 0 8px rgba(229, 185, 92, 0.45);
+}
+
+.card-stem-dot {
+  position: absolute;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  border: 1.5px solid var(--bg-plum);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+.card-stem-dot.is-signature-dot {
+  width: 9px;
+  height: 9px;
+  background: var(--color-gold-bright);
+  border-color: #2f1a06;
+  box-shadow: 0 0 12px rgba(242, 209, 121, 0.85);
+}
+
+.card-stem-arm {
+  position: absolute;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  display: none;
+}
+
+.card-stem-arm.is-signature-arm {
+  height: 1.5px;
+  background: rgba(242, 209, 121, 0.65);
+}
+
+/* Base Event Card */
+.event-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 248px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  background: var(--glass-dark);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+  pointer-events: auto;
+  cursor: pointer;
+  transform-origin: center bottom;
+  padding: 0;
+  text-align: left;
+  font-family: var(--font-sans);
+  overflow: visible;
+  transition:
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast),
+    filter var(--transition-fast),
+    opacity var(--transition-med);
+}
+
+.event-card:hover {
+  border-color: rgba(255, 255, 255, 0.46);
+  box-shadow: var(--shadow-card-hover);
+  filter: brightness(1.06);
+}
+
+.event-card.is-selected {
+  border-color: var(--color-gold-bright);
+  box-shadow: var(--shadow-signature), 0 0 0 2px rgba(242, 209, 121, 0.46);
+}
+
+.event-card.depth-background {
+  filter: saturate(0.88);
+}
+
+.event-card.depth-background:hover {
+  filter: saturate(1.04) brightness(1.06);
+}
+
+/* Bottom triangular pointer matching ChronoFlo cards */
+.card-pointer {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  width: 14px;
+  height: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.card-pointer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: rgba(24, 13, 29, 0.88);
+}
+
+.event-card.is-signature .card-pointer::before {
+  background: var(--color-gold);
+}
+
+/* Inner clip wrapper so corner ribbons stay neat while pointer hangs below */
+.card-inner {
+  position: relative;
+  border-radius: calc(var(--radius-md) - 1px);
+  overflow: hidden;
+  width: 100%;
+}
+
+/* ==========================================================================
+   Signature Role Treatment (6 iconic films)
+   ========================================================================== */
+.event-card.is-signature {
+  width: 268px;
+  border: 1.5px solid var(--color-gold);
+  background: linear-gradient(160deg, rgba(36, 20, 34, 0.88) 0%, rgba(20, 11, 24, 0.92) 100%);
+  box-shadow: var(--shadow-signature);
+}
+
+.event-card.is-signature:hover {
+  border-color: var(--color-gold-bright);
+  box-shadow:
+    0 22px 54px rgba(6, 2, 10, 0.8),
+    0 0 38px rgba(242, 209, 121, 0.42),
+    0 0 0 1.5px var(--color-gold-bright);
+}
+
+.signature-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, #f2d179 0%, #e5b95c 65%, #c99736 100%);
+  color: #1f1404;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.42);
+}
+
+/* Oscar Winner & Nominee Badges */
+.card-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.badge-oscar-winner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(135deg, #ffe394 0%, #e5b95c 58%, #b38122 100%);
+  color: #1d1202;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 0 0 12px rgba(242, 209, 121, 0.55);
+}
+
+.badge-oscar-nominee {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  background: rgba(242, 209, 121, 0.20);
+  border: 1px solid rgba(242, 209, 121, 0.56);
+  color: #f9e6b2;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.badge-color-film {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, rgba(229, 185, 92, 0.28) 0%, rgba(196, 78, 146, 0.34) 52%, rgba(56, 152, 168, 0.34) 100%);
+  border: 1px solid rgba(242, 209, 121, 0.48);
+  color: #fff6e0;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 8px rgba(196, 78, 146, 0.24);
+}
+
+/* Shared typography inside cards */
+.card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.18;
+  color: #ffffff;
+  letter-spacing: 0.005em;
+}
+
+.event-card.is-signature .card-title {
+  font-size: 17px;
+  color: #fffaf0;
+}
+
+.card-date {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-subtitle {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-gold-bright);
+  margin: 2px 0 0;
+}
+
+.card-divider {
+  height: 1px;
+  margin: 7px 0;
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.card-summary {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: rgba(246, 240, 249, 0.90);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-meta-line {
+  margin-top: 7px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-meta-role {
+  color: #f3dff6;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-media-box {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #1b0e20;
+}
+
+.card-media-box img,
+.card-media-box svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ==========================================================================
+   Panel Style 1: 'standard' (Left vertical colored ribbon + rotated label)
+   ========================================================================== */
+.panel-standard .card-inner {
+  display: flex;
+  align-items: stretch;
+  min-height: 116px;
+}
+
+.standard-ribbon {
+  width: 24px;
+  flex: 0 0 24px;
+  background: var(--card-accent, var(--cat-film));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.standard-ribbon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, transparent 45%, rgba(0, 0, 0, 0.28) 100%);
+  pointer-events: none;
+}
+
+.standard-ribbon-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #160c19;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.standard-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 11px 11px;
+}
+
+.standard-top-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.standard-thumb {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.standard-headings {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   Panel Style 2: 'image-top' (Top-bleed cinema art + floating badges)
+   ========================================================================== */
+.panel-image-top .card-media-box {
+  height: 98px;
+}
+
+.event-card.is-signature.panel-image-top .card-media-box {
+  height: 112px;
+}
+
+.panel-image-top .card-media-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 8, 20, 0.24) 0%, transparent 45%, rgba(20, 11, 24, 0.88) 100%);
+  pointer-events: none;
+}
+
+.image-top-badges {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  right: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px;
+  z-index: 2;
+}
+
+.card-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 7px;
+  border-radius: var(--radius-xs);
+  background: rgba(18, 9, 22, 0.78);
+  border: 1px solid var(--card-accent, var(--cat-film));
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+}
+
+.image-top-body {
+  padding: 7px 11px 9px;
+}
+
+.image-top-body .card-date {
+  margin-bottom: 2px;
+  color: rgba(235, 224, 242, 0.82);
+}
+
+.panel-image-top .card-summary {
+  -webkit-line-clamp: 2;
+}
+
+/* ==========================================================================
+   Panel Style 3: 'light-header' (ChronoFlo light-gray date bar + dark glass)
+   ========================================================================== */
+.light-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--glass-light-header);
+  color: var(--text-dark);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.light-header-date {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.light-header-cat {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1.5px 6px;
+  border-radius: 3px;
+  background: rgba(38, 16, 40, 0.12);
+  color: #361c3a;
+}
+
+.light-header-body {
+  padding: 10px 11px 11px;
+}
+
+.light-header-media-row {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+
+.light-header-thumb {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.light-header-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   Panel Style 4: 'portrait' (Circular medallion cutout on light-tinted glass)
+   ========================================================================== */
+.event-card.panel-portrait {
+  width: 236px;
+  background: linear-gradient(170deg, rgba(244, 238, 248, 0.90) 0%, rgba(212, 198, 224, 0.86) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  color: var(--text-dark);
+}
+
+.event-card.panel-portrait .card-pointer::before {
+  background: rgba(218, 205, 228, 0.92);
+}
+
+.event-card.panel-portrait .card-inner {
+  padding: 12px 13px 12px;
+  text-align: center;
+}
+
+.portrait-medallion {
+  width: 82px;
+  height: 82px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 6px 18px rgba(24, 10, 30, 0.34);
+  background: #221126;
+}
+
+.portrait-medallion img,
+.portrait-medallion svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.event-card.panel-portrait .card-title {
+  color: #1d1222;
+}
+
+.event-card.panel-portrait .card-date {
+  color: #543d5e;
+  margin-top: 2px;
+}
+
+.event-card.panel-portrait .card-divider {
+  background: rgba(45, 24, 52, 0.22);
+}
+
+.event-card.panel-portrait .card-summary {
+  color: #2f2036;
+  -webkit-line-clamp: 3;
+}
+
+.portrait-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(38, 16, 40, 0.14);
+  color: #36193b;
+}
+
+/* ==========================================================================
+   Empty Filter State
+   ========================================================================== */
+#stage-empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--z-empty);
+  padding: 24px 28px;
+  border-radius: var(--radius-lg);
+  background: var(--glass-dark-strong);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--shadow-modal);
+  text-align: center;
+  max-width: 380px;
+  backdrop-filter: blur(16px);
+}
+
+.empty-state-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: #fff;
+}
+
+.empty-state-text {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.empty-state-btn {
+  border: 1px solid var(--color-gold);
+  background: var(--color-gold);
+  color: #1f1404;
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: filter var(--transition-fast);
+}
+
+.empty-state-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* ==========================================================================
+   Bottom 68px ChronoFlo Mini-Map Scrubber
+   ========================================================================== */
+#scrubber {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--scrubber-height);
+  z-index: var(--z-scrubber);
+  background:
+    linear-gradient(
+      90deg,
+      rgba(24, 24, 29, 0.94) 0%,
+      rgba(30, 30, 36, 0.94) calc(var(--scrubber-color-pct, 91.3%) - 1.5%),
+      rgba(74, 24, 72, 0.94) calc(var(--scrubber-color-pct, 91.3%) + 1.5%),
+      rgba(48, 22, 58, 0.96) 100%
+    ),
+    linear-gradient(180deg, rgba(16, 16, 20, 0.88) 0%, rgba(10, 10, 14, 0.96) 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  overflow: hidden;
+}
+
+.scrubber-color-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #f2d179 0%, #c44e92 50%, #3898a8 100%);
+  box-shadow: 0 0 10px rgba(242, 209, 121, 0.65);
+  pointer-events: none;
+  z-index: 1;
+}
+
+#scrubber-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.scrubber-tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateX(-50%);
+}
+
+.scrubber-tick-year {
+  height: 7px;
+}
+
+.scrubber-tick-mid {
+  height: 11px;
+  background: rgba(255, 255, 255, 0.30);
+}
+
+.scrubber-tick-decade {
+  height: 16px;
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.scrubber-decade-label {
+  position: absolute;
+  bottom: 4px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.66);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#scrubber-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.scrubber-star {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--marker-color, #d0b3dc);
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
+  opacity: 0.9;
+}
+
+.scrubber-star.is-bw {
+  color: rgba(210, 210, 218, 0.76);
+  opacity: 0.78;
+}
+
+.scrubber-star.is-signature {
+  font-size: 15px;
+  color: var(--color-gold-bright);
+  text-shadow: 0 0 9px rgba(242, 209, 121, 0.92), 0 0 2px #000;
+  opacity: 1;
+  z-index: 2;
+}
+
+/* Corner-bracketed translucent ChronoFlo viewport window */
+#scrubber-dragger {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 40%;
+  width: 140px;
+  min-width: 34px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 3px;
+  cursor: ew-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.35), inset 0 0 14px rgba(229, 185, 92, 0.08);
+  transition: background var(--transition-fast);
+}
+
+#scrubber-dragger:hover,
+#scrubber-dragger.is-dragging {
+  background: rgba(255, 255, 255, 0.20);
+  border-color: rgba(242, 209, 121, 0.72);
+}
+
+/* Crisp white corner brackets */
+#scrubber-dragger::before,
+#scrubber-dragger::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+}
+
+#scrubber-dragger::before {
+  background:
+    linear-gradient(#ffffff, #ffffff) top left / 9px 2px no-repeat,
+    linear-gradient(#ffffff, #ffffff) top left / 2px 9px no-repeat,
+    linear-gradient(#ffffff, #ffffff) top right / 9px 2px no-repeat,
+    linear-gradient(#ffffff, #ffffff) top right / 2px 9px no-repeat;
+}
+
+#scrubber-dragger::after {
+  background:
+    linear-gradient(#ffffff, #ffffff) bottom left / 9px 2px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom left / 2px 9px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom right / 9px 2px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom right / 2px 9px no-repeat;
+}
+
+.dragger-crosshair {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+/* Alternate views container base positioning */
+#alt-view-container {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: var(--z-alt-views);
+}
+
+/* Utility launcher baseline anchor */
+#utility-launcher {
+  position: fixed;
+  right: 14px;
+  bottom: calc(var(--scrubber-height) + 12px);
+  width: 32px;
+  height: 32px;
+  z-index: var(--z-launcher);
+}
+
+#utility-popover {
+  position: fixed;
+  right: 14px;
+  bottom: calc(var(--scrubber-height) + 52px);
+  z-index: var(--z-popover);
+}
+
+/* Responsive adjustments for compact desktop / 900x700 */
+@media (max-width: 980px), (max-height: 760px) {
+  :root {
+    --ruler-height: 44px;
+    --scrubber-height: 60px;
+  }
+
+  .event-card {
+    width: 220px;
+  }
+
+  .event-card.is-signature {
+    width: 238px;
+  }
+
+  .event-card.panel-portrait {
+    width: 208px;
+  }
+
+  .panel-image-top .card-media-box {
+    height: 82px;
+  }
+
+  .event-card.is-signature.panel-image-top .card-media-box {
+    height: 94px;
+  }
+
+  .card-summary {
+    -webkit-line-clamp: 2;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .card-title {
+    font-size: 14.5px;
+  }
+
+  .event-card.is-signature .card-title {
+    font-size: 15.5px;
+  }
+
+  .card-divider {
+    margin: 5px 0;
+  }
+
+  .card-meta-line {
+    margin-top: 5px;
+  }
+
+  .stage-edge-fade {
+    width: 44px;
+  }
+
+  .era-bar {
+    height: 20px;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

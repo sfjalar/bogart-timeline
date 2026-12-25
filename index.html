@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Gagnvirk tímalína um ævi og kvikmyndaferil Humphrey Bogart (1899–1957) í 2.5D ChronoFlo-stíl.">
+  <meta name="theme-color" content="#1d0d22">
+  <title>Humphrey Bogart — Ævi og kvikmyndaferill (1899–1957)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d0d22'/%3E%3Cpath d='M32 10l6.6 14.3L54 26.1 42.5 36.8 45.8 52 32 44.1 18.2 52l3.3-15.2L10 26.1l15.4-1.8z' fill='%23e5b95c'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/stage.css">
+  <link rel="stylesheet" href="css/views.css">
+  <link rel="stylesheet" href="css/modal-controls.css">
+</head>
+<body class="app-body">
+  <div id="backdrop-bw" class="app-backdrop" aria-hidden="true"></div>
+  <div id="backdrop-color" class="app-backdrop" aria-hidden="true"></div>
+  <header id="app-header" role="banner" aria-label="Aðalstýring tímalínu"></header>
+
+  <main id="timeline-stage" aria-label="Gagnvirk tímalína um Humphrey Bogart" tabindex="0">
+    <canvas id="stage-canvas" aria-hidden="true"></canvas>
+    <div id="watermark-year" aria-hidden="true">1942</div>
+    <div id="time-ruler" aria-hidden="true"></div>
+    <div id="era-bars-layer" aria-label="Tímabil ferils"></div>
+    <div id="cards-layer" aria-label="Viðburðir á tímalínu"></div>
+    <div class="stage-edge-fade stage-edge-fade-left" aria-hidden="true"></div>
+    <div class="stage-edge-fade stage-edge-fade-right" aria-hidden="true"></div>
+    <div id="stage-empty-state" hidden></div>
+  </main>
+
+  <section id="scrubber" aria-label="Yfirlit og hraðspólun tímalínu">
+    <div id="scrubber-ticks" aria-hidden="true"></div>
+    <div id="scrubber-markers" aria-hidden="true"></div>
+    <div id="scrubber-dragger" role="slider" tabindex="0" aria-label="Færa sýn yfir tímalínu" aria-valuemin="1899" aria-valuemax="1957" aria-valuenow="1942">
+      <span class="dragger-crosshair" aria-hidden="true">+</span>
+    </div>
+  </section>
+
+  <section id="alt-view-container" hidden aria-label="Önnur framsetning tímalínu"></section>
+
+  <button id="utility-launcher" type="button" aria-label="Opna leit, síur og aðdrátt" aria-expanded="false" aria-controls="utility-popover"></button>
+  <div id="utility-popover" hidden role="dialog" aria-label="Stillingar, leit og flokkar"></div>
+
+  <div id="event-modal" hidden role="dialog" aria-modal="true" aria-label="Nánari upplýsingar um viðburð"></div>
+  <div id="about-modal" hidden role="dialog" aria-modal="true" aria-label="Um þessa tímalínu"></div>
+
+  <script src="js/data.js" defer></script>
+  <script src="js/artwork.js" defer></script>
+  <script src="js/state.js" defer></script>
+  <script src="js/canvas-layer.js" defer></script>
+  <script src="js/timeline-stage.js" defer></script>
+  <script src="js/views.js" defer></script>
+  <script src="js/controls.js" defer></script>
+  <script src="js/modal.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
