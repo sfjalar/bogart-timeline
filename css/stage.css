@@ -226,6 +226,20 @@ body.is-color-era #time-ruler {
   border-bottom-color: rgba(242, 209, 121, 0.22);
 }
 
+.ruler-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+  z-index: 1;
+}
+
+.ruler-track.is-compact-ticks .ruler-tick-year,
+.ruler-track:not(.is-show-mid-labels) .ruler-label-mid,
+.ruler-track:not(.is-show-year-labels) .ruler-label-year {
+  display: none;
+}
+
 .ruler-color-marker {
   position: absolute;
   bottom: 0;
@@ -306,6 +320,7 @@ body.is-color-era #time-ruler {
   width: 0;
   transform: translateX(-50%);
   pointer-events: none;
+  z-index: 2;
 }
 
 .ruler-center-indicator::before {
