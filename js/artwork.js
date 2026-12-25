@@ -7,15 +7,17 @@
 (function () {
   'use strict';
 
-  var PNG_KEYS = [
-    'maltese-falcon',
-    'casablanca',
-    'big-sleep',
-    'sierra-madre',
-    'key-largo',
-    'african-queen',
-    'bogart-portrait'
-  ];
+  var RASTER_META = {
+    'maltese-falcon': { width: 800, height: 450 },
+    'casablanca': { width: 800, height: 450 },
+    'big-sleep': { width: 800, height: 450 },
+    'sierra-madre': { width: 800, height: 450 },
+    'key-largo': { width: 800, height: 444 },
+    'african-queen': { width: 800, height: 450 },
+    'bogart-portrait': { width: 600, height: 800 }
+  };
+
+  var RASTER_KEYS = Object.keys(RASTER_META);
 
   var SVG_KEYS = [
     'film',
@@ -32,12 +34,7 @@
     'harder-they-fall'
   ];
 
-  var ALL_KEYS = PNG_KEYS.concat(SVG_KEYS);
-
-  var PNG_MAP = {};
-  for (var i = 0; i < PNG_KEYS.length; i++) {
-    PNG_MAP[PNG_KEYS[i]] = true;
-  }
+  var ALL_KEYS = RASTER_KEYS.concat(SVG_KEYS);
 
   function escapeAttr(str) {
     return String(str == null ? '' : str)
@@ -457,12 +454,15 @@
       ? ''
       : ((ev && ev.title ? ev.title : 'Humphrey Bogart') + (ev && ev.year ? ' (' + ev.year + ')' : ''));
     var extraClass = opts.className ? ' ' + escapeAttr(opts.className) : '';
-    var loadingAttr = opts.lazy ? 'lazy' : 'eager';
+    var loadingAttr = opts.eager === true ? 'eager' : 'lazy';
+    var raster = RASTER_META[key];
 
-    if (PNG_MAP[key]) {
+    if (raster) {
       return (
-        '<img src="assets/images/' + key + '.png"' +
+        '<img src="assets/images/' + key + '.webp"' +
         ' alt="' + escapeAttr(altText) + '"' +
+        ' width="' + raster.width + '"' +
+        ' height="' + raster.height + '"' +
         ' class="bogart-art-img' + extraClass + '"' +
         ' style="width:100%;height:100%;display:block;object-fit:cover;"' +
         ' loading="' + loadingAttr + '"' +
@@ -476,7 +476,7 @@
   }
 
   function getBackdropUrl() {
-    return 'assets/images/backdrop-noir.png';
+    return 'assets/images/backdrop-noir.webp';
   }
 
   function getCardImageHtml(event, opts) {

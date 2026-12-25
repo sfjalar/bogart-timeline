@@ -87,7 +87,7 @@ const server = http.createServer((req, res) => {
       const contentType = MIME_TYPES[ext] || 'application/octet-stream';
       res.writeHead(200, {
         'Content-Type': contentType,
-        'Cache-Control': ext === '.png' || ext === '.svg' || ext === '.woff2'
+        'Cache-Control': ext === '.webp' || ext === '.png' || ext === '.svg' || ext === '.woff2'
           ? 'public, max-age=3600'
           : 'no-cache'
       });

@@ -40,7 +40,7 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: url('../assets/images/backdrop-noir.png');
+  background-image: url('../assets/images/backdrop-noir.webp');
   background-size: cover;
   background-position: center;
   mix-blend-mode: screen;
