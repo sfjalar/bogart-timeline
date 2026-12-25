@@ -129,6 +129,15 @@
       '<span aria-hidden="true">★</span>' +
       '<span>Aðeins lykilhlutverk</span>' +
       '</button>' +
+      '<button type="button" class="hdr-pill-btn is-world is-active" id="hdr-world-toggle" aria-pressed="true" title="Sýna eða fela heimsviðburði (1903–1955)">' +
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">' +
+      '<circle cx="8" cy="8" r="6"/>' +
+      '<ellipse cx="8" cy="8" rx="2.7" ry="6"/>' +
+      '<line x1="2.2" y1="6" x2="13.8" y2="6"/>' +
+      '<line x1="2.2" y1="10" x2="13.8" y2="10"/>' +
+      '</svg>' +
+      '<span>Heimsviðburðir</span>' +
+      '</button>' +
       '<span class="hdr-divider" aria-hidden="true"></span>' +
       '<div class="hdr-view-group" role="group" aria-label="Skipta um sýn">' +
       viewButtonsHtml +
@@ -154,6 +163,16 @@
         if (!store) return;
         var st = store.getState();
         store.setState({ onlySignatureRoles: !st.onlySignatureRoles });
+      });
+    }
+
+    var worldBtn = headerEl.querySelector('#hdr-world-toggle');
+    if (worldBtn) {
+      worldBtn.addEventListener('click', function () {
+        var store = getStore();
+        if (!store) return;
+        var st = store.getState();
+        store.setState({ showWorldEvents: st.showWorldEvents === false });
       });
     }
 
@@ -479,6 +498,12 @@
       if (sigBtn) {
         sigBtn.classList.toggle('is-active', !!state.onlySignatureRoles);
         sigBtn.setAttribute('aria-pressed', state.onlySignatureRoles ? 'true' : 'false');
+      }
+      var worldBtn = headerEl.querySelector('#hdr-world-toggle');
+      if (worldBtn) {
+        var showWorld = state.showWorldEvents !== false;
+        worldBtn.classList.toggle('is-active', showWorld);
+        worldBtn.setAttribute('aria-pressed', showWorld ? 'true' : 'false');
       }
       headerEl.querySelectorAll('[data-view-mode]').forEach(function (btn) {
         var active = btn.getAttribute('data-view-mode') === state.viewMode;

@@ -9,6 +9,7 @@
   var rulerEl = null;
   var eraLayerEl = null;
   var cardsLayerEl = null;
+  var worldLayerEl = null;
   var emptyStateEl = null;
   var scrubberEl = null;
   var scrubberTicksEl = null;
@@ -16,6 +17,7 @@
   var scrubberDraggerEl = null;
 
   var cardNodeMap = new Map();
+  var worldNodeMap = new Map();
   var lastFilteredSignature = '';
   var eraNodes = [];
   var activeEraId = null;
@@ -77,7 +79,8 @@
     var ppy = Math.max(22, (state.pixelsPerYear || 135) * (state.fineZoom || 1));
     var focusYear = state.focusYear || 1942;
     var centerX = w * 0.5;
-    var horizonY = Math.round(h - Math.max(66, Math.min(118, h * 0.145)));
+    var floorH = clamp(Math.round(h * 0.145), 72, 118);
+    var horizonY = Math.round(h - floorH);
 
     return {
       width: w,
@@ -720,6 +723,167 @@
   }
 
   /* ========================================================================
+     World Events Horizon Layer ("Heimsviðburðir")
+     ======================================================================== */
+  function ensureWorldNodes() {
+    if (!worldLayerEl) return;
+    var worldEvents = getData().worldEvents || [];
+    if (worldNodeMap.size === worldEvents.length && worldEvents.length > 0) return;
+
+    worldLayerEl.innerHTML = '';
+    worldNodeMap.clear();
+    var colorStart = getColorEraStart();
+    var frag = document.createDocumentFragment();
+
+    for (var i = 0; i < worldEvents.length; i++) {
+      (function (we) {
+        var dec = typeof we.decimalYear === 'number' ? we.decimalYear : we.year;
+        var anchor = document.createElement('div');
+        anchor.className = 'world-event-anchor' + (dec >= colorStart ? ' is-color-era' : '');
+        anchor.dataset.worldEventId = we.id;
+
+        var line = document.createElement('div');
+        line.className = 'world-event-line';
+
+        var dot = document.createElement('div');
+        dot.className = 'world-event-dot';
+
+        var pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'world-event-pill';
+        pill.dataset.worldEventId = we.id;
+        pill.title = (we.dateLabel || we.year) + ' — ' + (we.title || '') + (we.summary ? ': ' + we.summary : '');
+        pill.setAttribute('aria-label', 'Heimsviðburður: ' + (we.year || '') + ' ' + (we.title || ''));
+        pill.innerHTML =
+          '<span class="world-event-glyph" aria-hidden="true">◆</span>' +
+          '<span class="world-event-year">' + escapeHtml(we.year) + '</span>' +
+          '<span class="world-event-sep" aria-hidden="true">·</span>' +
+          '<span class="world-event-title">' + escapeHtml(we.shortTitle || we.title) + '</span>';
+
+        pill.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (dragMoved) return;
+          if (window.BogartTimeline.Store && typeof window.BogartTimeline.Store.openWorldEvent === 'function') {
+            window.BogartTimeline.Store.openWorldEvent(we.id);
+          }
+        });
+
+        anchor.appendChild(line);
+        anchor.appendChild(dot);
+        anchor.appendChild(pill);
+        frag.appendChild(anchor);
+
+        worldNodeMap.set(we.id, {
+          we: we,
+          dec: dec,
+          anchor: anchor,
+          line: line,
+          dot: dot,
+          pill: pill,
+          measuredW: 165
+        });
+      })(worldEvents[i]);
+    }
+
+    worldLayerEl.appendChild(frag);
+  }
+
+  function layoutWorldEvents(state, metrics) {
+    if (!worldLayerEl) return;
+    if (!state.showWorldEvents) {
+      worldLayerEl.hidden = true;
+      return;
+    }
+
+    worldLayerEl.hidden = false;
+    ensureWorldNodes();
+
+    var floorH = Math.max(40, metrics.height - metrics.horizonY);
+    var twoRows = floorH >= 64;
+    var rowOffsets = twoRows ? [12, 40] : [10];
+    var compact = metrics.width <= 980 || metrics.height <= 660;
+    if (compact && twoRows) {
+      rowOffsets = [8, 33];
+    }
+
+    var pillH = compact ? 20 : 22;
+    var visible = [];
+
+    worldNodeMap.forEach(function (entry) {
+      var trueX = metrics.yearToX(entry.dec);
+      if (trueX < -240 || trueX > metrics.width + 240) {
+        entry.anchor.style.display = 'none';
+        return;
+      }
+      entry.anchor.style.display = 'block';
+      var w = entry.pill.offsetWidth || entry.measuredW;
+      entry.measuredW = w;
+      visible.push({
+        entry: entry,
+        trueX: trueX,
+        pillX: trueX,
+        w: w,
+        row: 0
+      });
+    });
+
+    visible.sort(function (a, b) { return a.trueX - b.trueX; });
+
+    // Greedy 2-row packing so adjacent milestones (e.g. 1917 & 1918) never collide
+    var rowRightEdge = rowOffsets.map(function () { return -9999; });
+    var rowGap = compact ? 8 : 12;
+
+    for (var i = 0; i < visible.length; i++) {
+      var it = visible[i];
+      var idealLeft = it.trueX - it.w * 0.5;
+      var chosenRow = -1;
+
+      for (var r = 0; r < rowOffsets.length; r++) {
+        if (idealLeft >= rowRightEdge[r] + rowGap) {
+          chosenRow = r;
+          break;
+        }
+      }
+
+      if (chosenRow === -1) {
+        // Pick row with earliest right edge and nudge slightly right
+        var bestR = 0;
+        for (var k = 1; k < rowOffsets.length; k++) {
+          if (rowRightEdge[k] < rowRightEdge[bestR]) bestR = k;
+        }
+        chosenRow = bestR;
+        var pushedLeft = rowRightEdge[chosenRow] + rowGap;
+        it.pillX = Math.min(it.trueX + 120, pushedLeft + it.w * 0.5);
+      }
+
+      it.row = chosenRow;
+      rowRightEdge[chosenRow] = it.pillX + it.w * 0.5;
+    }
+
+    var selectedWorldId = state.selectedWorldEventId;
+    var horizonY = metrics.horizonY;
+
+    for (var j = 0; j < visible.length; j++) {
+      var v = visible[j];
+      var en = v.entry;
+      var pillTop = Math.min(metrics.height - pillH - 6, horizonY + rowOffsets[v.row]);
+      var offsetX = v.pillX - v.trueX;
+      var isSelected = selectedWorldId === en.we.id;
+
+      en.anchor.style.transform = 'translate3d(' + v.trueX.toFixed(1) + 'px, 0px, 0px)';
+      en.anchor.style.zIndex = isSelected ? '28' : String(18 + v.row);
+
+      en.dot.style.top = horizonY.toFixed(1) + 'px';
+      en.line.style.top = horizonY.toFixed(1) + 'px';
+      en.line.style.height = Math.max(6, pillTop - horizonY).toFixed(1) + 'px';
+
+      en.pill.style.transform =
+        'translate3d(' + offsetX.toFixed(1) + 'px, ' + pillTop.toFixed(1) + 'px, 0px) translateX(-50%)';
+      en.pill.classList.toggle('is-selected', isSelected);
+    }
+  }
+
+  /* ========================================================================
      Bottom 68px ChronoFlo Mini-Map Scrubber
      ======================================================================== */
   function yearToScrubberPct(year) {
@@ -766,26 +930,27 @@
     scrubberTicksEl.innerHTML = parts.join('');
   }
 
-  function renderScrubberMarkers(filteredEvents) {
+  function renderScrubberMarkers(filteredEvents, showWorldEvents) {
     if (!scrubberMarkersEl) return;
     var keyParts = [];
     for (var i = 0; i < filteredEvents.length; i++) {
       keyParts.push(filteredEvents[i].id + (filteredEvents[i].inColor ? ':c' : ''));
     }
+    keyParts.push(showWorldEvents ? 'world:1' : 'world:0');
     var key = keyParts.join('|');
     if (key === lastMarkerKey) return;
     lastMarkerKey = key;
 
     var colorStart = getColorEraStart();
     var parts = [];
-    var rowPattern = [26, 42, 56];
+    var rowPattern = [24, 39, 53];
 
     for (var j = 0; j < filteredEvents.length; j++) {
       var ev = filteredEvents[j];
       var cat = getCategoryInfo(ev.category);
       var dec = typeof ev.decimalYear === 'number' ? ev.decimalYear : ev.year;
       var pct = yearToScrubberPct(dec);
-      var topPct = ev.signatureRole ? 38 : rowPattern[j % 3];
+      var topPct = ev.signatureRole ? 36 : rowPattern[j % 3];
       var isPreColorNonSig = !ev.signatureRole && dec < colorStart;
       var color = ev.signatureRole ? '#f2d179' : (cat.color || '#c89cd0');
       var cls = 'scrubber-star' +
@@ -796,6 +961,20 @@
         '<span class="' + cls + '" style="left:' + pct.toFixed(3) + '%;top:' + topPct + '%;--marker-color:' + escapeHtml(color) + '" title="' +
           escapeHtml((ev.year || '') + ' — ' + (ev.title || '')) + '">★</span>'
       );
+    }
+
+    if (showWorldEvents) {
+      var worldEvents = getData().worldEvents || [];
+      for (var w = 0; w < worldEvents.length; w++) {
+        var we = worldEvents[w];
+        var wDec = typeof we.decimalYear === 'number' ? we.decimalYear : we.year;
+        var wPct = yearToScrubberPct(wDec);
+        var wCls = 'scrubber-world-dot' + (wDec >= colorStart ? ' is-color-era' : '');
+        parts.push(
+          '<span class="' + wCls + '" style="left:' + wPct.toFixed(3) + '%;top:82%" title="' +
+            escapeHtml('Heimsviðburður: ' + (we.year || '') + ' — ' + (we.title || '')) + '">◆</span>'
+        );
+      }
     }
 
     scrubberMarkersEl.innerHTML = parts.join('');
@@ -840,7 +1019,7 @@
       velocityYearsPerMs = 0;
 
       // Capture only when starting on non-interactive surface or allow button clicks cleanly
-      if (!e.target.closest || !e.target.closest('.event-card, .era-bar')) {
+      if (!e.target.closest || !e.target.closest('.event-card, .era-bar, .world-event-pill')) {
         stageEl.classList.add('is-dragging');
         if (stageEl.setPointerCapture) {
           try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
@@ -987,7 +1166,8 @@
     renderRuler(state, metrics);
     layoutEraBars(metrics);
     layoutCards(state, metrics, filtered);
-    renderScrubberMarkers(filtered);
+    layoutWorldEvents(state, metrics);
+    renderScrubberMarkers(filtered, state.showWorldEvents);
     renderScrubberDragger(state, metrics);
 
     if (window.BogartTimeline.CanvasLayer && typeof window.BogartTimeline.CanvasLayer.render === 'function') {
@@ -1002,6 +1182,7 @@
     rulerEl = document.getElementById('time-ruler');
     eraLayerEl = document.getElementById('era-bars-layer');
     cardsLayerEl = document.getElementById('cards-layer');
+    worldLayerEl = document.getElementById('world-events-layer');
     emptyStateEl = document.getElementById('stage-empty-state');
     scrubberEl = document.getElementById('scrubber');
     scrubberTicksEl = document.getElementById('scrubber-ticks');

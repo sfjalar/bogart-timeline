@@ -44,9 +44,9 @@
 
       // Escape always closes topmost layer
       if (ev.key === 'Escape') {
-        if (state.selectedEventId !== null) {
+        if (state.selectedEventId !== null || state.selectedWorldEventId !== null) {
           ev.preventDefault();
-          store.setState({ selectedEventId: null });
+          store.setState({ selectedEventId: null, selectedWorldEventId: null });
         } else if (state.aboutOpen) {
           ev.preventDefault();
           store.setState({ aboutOpen: false });
@@ -90,6 +90,11 @@
         if (state.selectedEventId !== null) {
           ev.preventDefault();
           store.stepEvent(delta);
+          return;
+        }
+        if (state.selectedWorldEventId !== null && typeof store.stepWorldEvent === 'function') {
+          ev.preventDefault();
+          store.stepWorldEvent(delta);
           return;
         }
         if (state.aboutOpen) return;
