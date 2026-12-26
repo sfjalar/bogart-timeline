@@ -15,6 +15,83 @@
   var lastAboutOpen = false;
   var initialized = false;
 
+  function isDialogOpen(el) {
+    return !!(el && (el.open || (typeof el.hasAttribute === 'function' && el.hasAttribute('open'))));
+  }
+
+  function openDialog(el) {
+    if (!el || isDialogOpen(el)) return;
+    if (typeof el.showModal === 'function') {
+      el.showModal();
+    } else if (typeof el.setAttribute === 'function') {
+      el.setAttribute('open', '');
+    }
+  }
+
+  function closeDialog(el) {
+    if (!el || !isDialogOpen(el)) return;
+    if (typeof el.close === 'function') {
+      el.close();
+    } else if (typeof el.removeAttribute === 'function') {
+      el.removeAttribute('open');
+    }
+  }
+
+  function getModalFallbackTarget() {
+    var stage = document.getElementById('timeline-stage');
+    if (stage && !stage.hidden) return stage;
+    var alt = document.getElementById('alt-view-container');
+    if (alt && !alt.hidden && typeof alt.querySelector === 'function') {
+      var firstFocusable = alt.querySelector('button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (firstFocusable) return firstFocusable;
+    }
+    return document.getElementById('hdr-about-btn') || stage;
+  }
+
+  function getPreservedEventFocusSelector() {
+    if (!eventModalEl || !isDialogOpen(eventModalEl)) return '[data-close-event]';
+    var active = document.activeElement;
+    if (!active || !eventModalEl.contains(active)) return '[data-close-event]';
+    if (active.hasAttribute('data-step')) {
+      return '[data-step="' + active.getAttribute('data-step') + '"]';
+    }
+    if (active.hasAttribute('data-world-step')) {
+      return '[data-world-step="' + active.getAttribute('data-world-step') + '"]';
+    }
+    if (active.hasAttribute('data-close-event')) {
+      return '[data-close-event]';
+    }
+    return '[data-close-event]';
+  }
+
+  function restoreEventModalFocus(preferredSelector) {
+    if (!eventModalEl) return;
+    if (NS.FocusController && typeof NS.FocusController.focusFirst === 'function') {
+      if (preferredSelector && NS.FocusController.focusFirst(eventModalEl, preferredSelector)) {
+        return;
+      }
+      if (NS.FocusController.focusFirst(eventModalEl, '[data-close-event]')) {
+        return;
+      }
+    }
+    var target = (preferredSelector && eventModalEl.querySelector(preferredSelector)) ||
+      eventModalEl.querySelector('[data-close-event]');
+    if (target && !target.disabled && typeof target.focus === 'function') {
+      target.focus();
+    }
+  }
+
+  function hideEventModal() {
+    var wasOpen = isDialogOpen(eventModalEl) || lastEventId !== null || lastWorldEventId !== null;
+    closeDialog(eventModalEl);
+    lastEventId = null;
+    lastWorldEventId = null;
+    lastEventRenderKey = '';
+    if (wasOpen && NS.FocusController && typeof NS.FocusController.onClose === 'function') {
+      NS.FocusController.onClose('event-modal');
+    }
+  }
+
   function esc(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
@@ -91,15 +168,19 @@
     }
     var we = idx >= 0 ? worldEvents[idx] : null;
     if (!we) {
-      eventModalEl.hidden = true;
-      lastWorldEventId = null;
-      lastEventRenderKey = '';
+      hideEventModal();
       return;
     }
 
     var poolKey = 'world::' + worldId + '::' + worldEvents.length;
-    if (poolKey === lastEventRenderKey && !eventModalEl.hidden) {
+    if (poolKey === lastEventRenderKey && isDialogOpen(eventModalEl)) {
       return;
+    }
+
+    var wasClosed = !isDialogOpen(eventModalEl);
+    var preservedFocusSelector = wasClosed ? '[data-close-event]' : getPreservedEventFocusSelector();
+    if (wasClosed && NS.FocusController && typeof NS.FocusController.onOpen === 'function') {
+      NS.FocusController.onOpen('event-modal');
     }
 
     var prevWe = worldEvents.length > 1 ? worldEvents[(idx - 1 + worldEvents.length) % worldEvents.length] : null;
@@ -117,7 +198,7 @@
       '</svg>';
 
     eventModalEl.innerHTML =
-      '<div class="modal-card is-world-event" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">' +
+      '<div class="modal-card is-world-event">' +
       '  <div class="modal-topbar">' +
       '    <div class="modal-topbar-left">' +
       '      <span class="modal-cat-pill is-world">🌐 HEIMSVIÐBURÐUR</span>' +
@@ -127,7 +208,7 @@
       '      <button type="button" class="modal-close-btn" data-close-event aria-label="Loka glugga">×</button>' +
       '    </div>' +
       '  </div>' +
-      '  <div class="modal-body">' +
+      '  <div class="modal-body" tabindex="0" role="region" aria-label="Upplýsingar um heimsviðburð">' +
       '    <div class="modal-split modal-split-world">' +
       '      <div class="modal-media-col">' +
       '        <div class="world-monograph">' +
@@ -165,13 +246,11 @@
       '  </div>' +
       '</div>';
 
-    eventModalEl.hidden = false;
+    openDialog(eventModalEl);
 
-    var wasClosed = lastWorldEventId === null && lastEventId === null;
     var closeBtn = eventModalEl.querySelector('[data-close-event]');
     if (closeBtn) {
       closeBtn.addEventListener('click', closeEventModal);
-      if (wasClosed) closeBtn.focus();
     }
 
     eventModalEl.querySelectorAll('[data-world-step]').forEach(function (btn) {
@@ -182,6 +261,8 @@
         }
       });
     });
+
+    restoreEventModalFocus(preservedFocusSelector);
 
     lastEventId = null;
     lastWorldEventId = worldId;
@@ -199,10 +280,7 @@
     }
 
     if (!evId) {
-      eventModalEl.hidden = true;
-      lastEventId = null;
-      lastWorldEventId = null;
-      lastEventRenderKey = '';
+      hideEventModal();
       return;
     }
 
@@ -213,7 +291,7 @@
     var pool = filtered.length ? filtered : allEvents;
 
     var poolKey = 'ev::' + evId + '::' + pool.map(function (e) { return e.id; }).join('|');
-    if (poolKey === lastEventRenderKey && !eventModalEl.hidden) {
+    if (poolKey === lastEventRenderKey && isDialogOpen(eventModalEl)) {
       return;
     }
 
@@ -231,9 +309,14 @@
     }
 
     if (!ev) {
-      eventModalEl.hidden = true;
-      lastEventId = null;
+      hideEventModal();
       return;
+    }
+
+    var wasClosed = !isDialogOpen(eventModalEl);
+    var preservedFocusSelector = wasClosed ? '[data-close-event]' : getPreservedEventFocusSelector();
+    if (wasClosed && NS.FocusController && typeof NS.FocusController.onOpen === 'function') {
+      NS.FocusController.onOpen('event-modal');
     }
 
     var cat = getCategory(ev.category);
@@ -277,7 +360,7 @@
       '<div class="modal-card' +
       (ev.signatureRole ? ' is-signature' : '') +
       (ev.inColor ? ' is-color-film' : '') +
-      '" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">' +
+      '">' +
       '  <div class="modal-topbar">' +
       '    <div class="modal-topbar-left">' +
       '      <span class="modal-cat-pill' + (ev.signatureRole ? ' is-signature' : '') + '"' + catStyle + '>' +
@@ -289,7 +372,7 @@
       '      <button type="button" class="modal-close-btn" data-close-event aria-label="Loka glugga">×</button>' +
       '    </div>' +
       '  </div>' +
-      '  <div class="modal-body">' +
+      '  <div class="modal-body" tabindex="0" role="region" aria-label="Nánari upplýsingar um viðburð">' +
       '    <div class="modal-split">' +
       '      <div class="modal-media-col">' +
       '        <div class="modal-media-frame">' + mediaHtml + '</div>' +
@@ -318,15 +401,11 @@
       '  </div>' +
       '</div>';
 
-    eventModalEl.hidden = false;
+    openDialog(eventModalEl);
 
-    var wasClosed = lastEventId === null;
     var closeBtn = eventModalEl.querySelector('[data-close-event]');
     if (closeBtn) {
       closeBtn.addEventListener('click', closeEventModal);
-      if (wasClosed) {
-        closeBtn.focus();
-      }
     }
 
     eventModalEl.querySelectorAll('[data-step]').forEach(function (btn) {
@@ -338,6 +417,8 @@
       });
     });
 
+    restoreEventModalFocus(preservedFocusSelector);
+
     lastEventId = evId;
     lastEventRenderKey = poolKey;
   }
@@ -345,12 +426,20 @@
   function renderAboutModal(state) {
     if (!aboutModalEl) return;
     if (!state.aboutOpen) {
-      aboutModalEl.hidden = true;
+      var wasOpen = isDialogOpen(aboutModalEl) || lastAboutOpen;
+      closeDialog(aboutModalEl);
       lastAboutOpen = false;
+      if (wasOpen && NS.FocusController && typeof NS.FocusController.onClose === 'function') {
+        NS.FocusController.onClose('about-modal');
+      }
       return;
     }
-    if (lastAboutOpen && !aboutModalEl.hidden) {
+    if (lastAboutOpen && isDialogOpen(aboutModalEl)) {
       return;
+    }
+
+    if (NS.FocusController && typeof NS.FocusController.onOpen === 'function') {
+      NS.FocusController.onOpen('about-modal');
     }
 
     var meta = (NS.DATA && NS.DATA.meta) || {};
@@ -367,7 +456,7 @@
     }).join('');
 
     aboutModalEl.innerHTML =
-      '<div class="modal-card is-about" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">' +
+      '<div class="modal-card is-about">' +
       '  <div class="modal-topbar">' +
       '    <div class="modal-topbar-left">' +
       '      <span class="modal-cat-pill">UPPLÝSINGAR</span>' +
@@ -377,7 +466,7 @@
       '      <button type="button" class="modal-close-btn" data-close-about aria-label="Loka glugga">×</button>' +
       '    </div>' +
       '  </div>' +
-      '  <div class="modal-body">' +
+      '  <div class="modal-body" tabindex="0" role="region" aria-label="Um þessa tímalínu">' +
       '    <h2 class="modal-title" id="about-modal-title">' + esc(meta.aboutTitle || 'Um þessa tímalínu') + '</h2>' +
       '    <div class="modal-description" style="margin-top:12px">' + formatParagraphs(meta.aboutText || '') + '</div>' +
       (meta.quote ? '<blockquote class="modal-quote">' + esc(meta.quote) + '</blockquote>' : '') +
@@ -400,7 +489,7 @@
       '  </div>' +
       '</div>';
 
-    aboutModalEl.hidden = false;
+    openDialog(aboutModalEl);
 
     aboutModalEl.querySelectorAll('[data-close-about]').forEach(function (btn) {
       btn.addEventListener('click', closeAboutModal);
@@ -415,7 +504,9 @@
       });
     });
 
-    if (!lastAboutOpen) {
+    if (NS.FocusController && typeof NS.FocusController.focusFirst === 'function') {
+      NS.FocusController.focusFirst(aboutModalEl, '.about-continue-btn');
+    } else {
       var cont = aboutModalEl.querySelector('.about-continue-btn');
       if (cont) cont.focus();
     }
@@ -441,11 +532,39 @@
       eventModalEl.addEventListener('click', function (ev) {
         if (ev.target === eventModalEl) closeEventModal();
       });
+      if (NS.FocusController && typeof NS.FocusController.register === 'function') {
+        NS.FocusController.register('event-modal', {
+          element: eventModalEl,
+          isModal: true,
+          priority: 30,
+          isOpen: function () {
+            if (isDialogOpen(eventModalEl)) return true;
+            var st = NS.Store && NS.Store.getState();
+            return !!(st && (st.selectedEventId !== null || st.selectedWorldEventId !== null));
+          },
+          getFallbackTarget: getModalFallbackTarget,
+          onClose: closeEventModal
+        });
+      }
     }
     if (aboutModalEl) {
       aboutModalEl.addEventListener('click', function (ev) {
         if (ev.target === aboutModalEl) closeAboutModal();
       });
+      if (NS.FocusController && typeof NS.FocusController.register === 'function') {
+        NS.FocusController.register('about-modal', {
+          element: aboutModalEl,
+          isModal: true,
+          priority: 20,
+          isOpen: function () {
+            if (isDialogOpen(aboutModalEl)) return true;
+            var st = NS.Store && NS.Store.getState();
+            return !!(st && st.aboutOpen);
+          },
+          getFallbackTarget: getModalFallbackTarget,
+          onClose: closeAboutModal
+        });
+      }
     }
 
     if (NS.Store && typeof NS.Store.subscribe === 'function') {
