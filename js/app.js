@@ -42,8 +42,11 @@
       if (!store) return;
       var state = store.getState();
 
-      // Escape always closes topmost layer
+      // Escape is coordinated centrally by NS.FocusController when available
       if (ev.key === 'Escape') {
+        if (NS.FocusController && typeof NS.FocusController.handleEscape === 'function') {
+          return;
+        }
         if (state.selectedEventId !== null || state.selectedWorldEventId !== null) {
           ev.preventDefault();
           store.setState({ selectedEventId: null, selectedWorldEventId: null });
@@ -60,8 +63,15 @@
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       if (isEditableTarget(ev.target)) return;
 
-      // '/' opens search tab in ChronoFlo popover
+      var modalOpen =
+        state.selectedEventId !== null ||
+        state.selectedWorldEventId !== null ||
+        !!state.aboutOpen ||
+        (NS.FocusController && typeof NS.FocusController.isAnyModalOpen === 'function' && NS.FocusController.isAnyModalOpen());
+
+      // '/' opens search tab in ChronoFlo popover (blocked while a modal is open)
       if (ev.key === '/') {
+        if (modalOpen) return;
         ev.preventDefault();
         store.setState({ utilityOpen: true, utilityTab: 'search' });
         if (NS.Controls && typeof NS.Controls.focusSearchInput === 'function') {
@@ -70,7 +80,7 @@
         return;
       }
 
-      // 1-4 switch ChronoFlo view modes
+      // 1-4 switch ChronoFlo view modes (blocked while a modal is open)
       var modeMap = {
         '1': 'timeline',
         '2': 'pinboard',
@@ -78,6 +88,7 @@
         '4': 'presentation'
       };
       if (modeMap[ev.key]) {
+        if (modalOpen) return;
         ev.preventDefault();
         store.setState({ viewMode: modeMap[ev.key] });
         return;

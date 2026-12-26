@@ -47,12 +47,13 @@
   <button id="utility-launcher" type="button" aria-label="Opna leit, síur og aðdrátt" aria-expanded="false" aria-controls="utility-popover"></button>
   <div id="utility-popover" hidden role="dialog" aria-label="Stillingar, leit og flokkar"></div>
 
-  <div id="event-modal" hidden role="dialog" aria-modal="true" aria-label="Nánari upplýsingar um viðburð"></div>
-  <div id="about-modal" hidden role="dialog" aria-modal="true" aria-label="Um þessa tímalínu"></div>
+  <dialog id="event-modal" aria-labelledby="event-modal-title"></dialog>
+  <dialog id="about-modal" aria-labelledby="about-modal-title"></dialog>
 
   <script src="js/data.js" defer></script>
   <script src="js/artwork.js" defer></script>
   <script src="js/state.js" defer></script>
+  <script src="js/focus-controller.js" defer></script>
   <script src="js/canvas-layer.js" defer></script>
   <script src="js/timeline-stage.js" defer></script>
   <script src="js/views.js" defer></script>

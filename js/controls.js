@@ -70,6 +70,7 @@
   var popoverEl = null;
   var searchInputEl = null;
   var lastSearchKey = '';
+  var lastUtilityOpen = false;
   var initialized = false;
 
   function esc(str) {
@@ -516,7 +517,15 @@
 
     // Popover sync
     if (popoverEl) {
-      popoverEl.hidden = !state.utilityOpen;
+      var isOpen = !!state.utilityOpen;
+      var openedNow = isOpen && !lastUtilityOpen;
+      var closedNow = !isOpen && lastUtilityOpen;
+
+      if (openedNow && NS.FocusController && typeof NS.FocusController.onOpen === 'function') {
+        NS.FocusController.onOpen('utility-popover', launcherEl);
+      }
+
+      popoverEl.hidden = !isOpen;
       var tab = state.utilityTab || 'zoom';
       popoverEl.querySelectorAll('[data-util-tab]').forEach(function (btn) {
         btn.setAttribute('aria-selected', btn.getAttribute('data-util-tab') === tab ? 'true' : 'false');
@@ -524,6 +533,38 @@
       popoverEl.querySelectorAll('[data-util-panel]').forEach(function (panel) {
         panel.hidden = panel.getAttribute('data-util-panel') !== tab;
       });
+
+      if (openedNow) {
+        if (tab === 'search' && searchInputEl) {
+          if (NS.FocusController && typeof NS.FocusController.focusElement === 'function') {
+            NS.FocusController.focusElement(searchInputEl);
+          } else {
+            searchInputEl.focus();
+          }
+          if (typeof searchInputEl.select === 'function') {
+            searchInputEl.select();
+          }
+        } else {
+          var activeTabSelector = '[data-util-tab="' + tab + '"]';
+          if (NS.FocusController && typeof NS.FocusController.focusFirst === 'function') {
+            NS.FocusController.focusFirst(popoverEl, activeTabSelector);
+          } else {
+            var activeTabBtn = popoverEl.querySelector(activeTabSelector);
+            if (activeTabBtn) activeTabBtn.focus();
+          }
+        }
+      } else if (closedNow) {
+        var modalOpening =
+          state.selectedEventId !== null ||
+          state.selectedWorldEventId !== null ||
+          !!state.aboutOpen;
+        if (NS.FocusController && typeof NS.FocusController.onClose === 'function') {
+          NS.FocusController.onClose('utility-popover', { skipRestore: modalOpening });
+        } else if (!modalOpening && launcherEl) {
+          launcherEl.focus();
+        }
+      }
+      lastUtilityOpen = isOpen;
 
       // Zoom sliders
       var rPpy = popoverEl.querySelector('#range-ppy');
@@ -586,6 +627,25 @@
     buildHeader();
     buildLauncher();
     buildPopover();
+
+    if (popoverEl && NS.FocusController && typeof NS.FocusController.register === 'function') {
+      NS.FocusController.register('utility-popover', {
+        element: popoverEl,
+        isModal: false,
+        priority: 10,
+        isOpen: function () {
+          var s = getStore();
+          return !!(s && s.getState().utilityOpen);
+        },
+        getFallbackTarget: function () {
+          return launcherEl;
+        },
+        onClose: function () {
+          var s = getStore();
+          if (s) s.setState({ utilityOpen: false });
+        }
+      });
+    }
 
     var store = getStore();
     if (store && typeof store.subscribe === 'function') {
