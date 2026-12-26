@@ -311,11 +311,11 @@
       return (
         '<div class="pres-rail-item' + sideClass + sigClass + actClass + colorClass + '" data-rail-index="' + i + '">' +
         '  <button type="button" class="pres-rail-node" data-slide-jump="' + i + '" aria-label="Sýna ' + esc(ev.title) + ' (' + esc(ev.year) + ')"></button>' +
-        '  <div class="pres-rail-card" data-slide-jump="' + i + '" role="button" tabindex="0">' +
+        '  <div class="pres-rail-card" data-slide-jump="' + i + '">' +
         '    <div class="pres-rail-date">' + (ev.signatureRole ? '★ ' : '') + esc(ev.dateLabel || String(ev.year)) + (ev.oscarWinner ? ' · 🏆 Óskarsverðlaun' : '') + '</div>' +
-        '    <h4 class="pres-rail-title">' + esc(ev.title) + '</h4>' +
+        '    <h4 class="pres-rail-title"><button type="button" class="pres-rail-jump" data-slide-jump="' + i + '">' + esc(ev.title) + '</button></h4>' +
         '    <p class="pres-rail-summary">' + esc(ev.summary || ev.subtitle || '') + '</p>' +
-        '    <span class="pres-rail-open" data-event-id="' + esc(ev.id) + '">Skoða nánar →</span>' +
+        '    <button type="button" class="pres-rail-open" data-event-id="' + esc(ev.id) + '" aria-label="Skoða nánar: ' + esc(ev.title) + '">Skoða nánar →</button>' +
         '  </div>' +
         '</div>'
       );
@@ -414,15 +414,13 @@
         }
       };
 
-      el.addEventListener('click', activate);
-      if (el.getAttribute('role') === 'button') {
-        el.addEventListener('keydown', function (ev) {
-          if (ev.key === 'Enter' || ev.key === ' ') {
-            ev.preventDefault();
-            activate();
-          }
-        });
-      }
+      el.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.closest) {
+          var closestBtn = ev.target.closest('button');
+          if (closestBtn && closestBtn !== el) return;
+        }
+        activate();
+      });
     });
   }
 

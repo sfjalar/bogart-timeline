@@ -878,9 +878,11 @@ body.is-color-era .pres-rail-section {
 .pres-rail-node {
   position: absolute;
   top: 18px;
-  right: -9px;
-  width: 18px;
-  height: 18px;
+  right: -12px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
   padding: 0;
   border-radius: 4px;
   border: 2px solid rgba(255, 255, 255, 0.85);
@@ -890,9 +892,14 @@ body.is-color-era .pres-rail-section {
   transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
+.pres-rail-node:focus-visible {
+  outline: 2px solid var(--color-gold, #e5b95c);
+  outline-offset: 2px;
+}
+
 .pres-rail-item.is-right .pres-rail-node {
   right: auto;
-  left: -9px;
+  left: -12px;
 }
 
 .pres-rail-item.is-signature .pres-rail-node {
@@ -963,6 +970,31 @@ body.is-color-era .pres-rail-section {
   color: #fff;
 }
 
+.pres-rail-jump {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pres-rail-jump:hover {
+  color: var(--color-gold-bright, #f2d179);
+}
+
+.pres-rail-jump:focus-visible {
+  outline: 2px solid var(--color-gold, #e5b95c);
+  outline-offset: 2px;
+}
+
 .pres-rail-summary {
   margin: 5px 0 0;
   font-size: 12px;
@@ -971,13 +1003,32 @@ body.is-color-era .pres-rail-section {
 }
 
 .pres-rail-open {
-  display: inline-block;
-  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  margin-top: 6px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-family: inherit;
   font-size: 11px;
   font-weight: 700;
+  line-height: 1.2;
   color: var(--color-gold-bright, #f2d179);
   text-decoration: underline;
   text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.pres-rail-open:hover {
+  color: #fff;
+}
+
+.pres-rail-open:focus-visible {
+  outline: 2px solid var(--color-gold, #e5b95c);
+  outline-offset: 2px;
 }
 
 /* ---------- Responsive Breakpoints ---------- */
@@ -1050,7 +1101,7 @@ body.is-color-era .pres-rail-section {
   }
   .pres-rail-node,
   .pres-rail-item.is-right .pres-rail-node {
-    left: 7px;
+    left: 4px;
     right: auto;
   }
   .pres-rail-card {
