@@ -252,23 +252,23 @@
     }).join('');
 
     popoverEl.innerHTML =
-      '<div class="util-tabs" role="tablist">' +
-      '<button type="button" class="util-tab-btn" role="tab" data-util-tab="zoom" aria-selected="true">Aðdráttur</button>' +
-      '<button type="button" class="util-tab-btn" role="tab" data-util-tab="search" aria-selected="false">Leit</button>' +
-      '<button type="button" class="util-tab-btn" role="tab" data-util-tab="categories" aria-selected="false">Flokkar</button>' +
+      '<div class="util-tabs" role="tablist" aria-label="Stillingar og tól">' +
+      '<button type="button" class="util-tab-btn" id="util-tab-zoom" role="tab" data-util-tab="zoom" aria-controls="util-panel-zoom" aria-selected="true" tabindex="0">Aðdráttur</button>' +
+      '<button type="button" class="util-tab-btn" id="util-tab-search" role="tab" data-util-tab="search" aria-controls="util-panel-search" aria-selected="false" tabindex="-1">Leit</button>' +
+      '<button type="button" class="util-tab-btn" id="util-tab-categories" role="tab" data-util-tab="categories" aria-controls="util-panel-categories" aria-selected="false" tabindex="-1">Flokkar</button>' +
       '</div>' +
       '<div class="util-body">' +
-      '  <div class="util-panel" data-util-panel="zoom" role="tabpanel">' +
+      '  <div class="util-panel" id="util-panel-zoom" data-util-panel="zoom" role="tabpanel" aria-labelledby="util-tab-zoom">' +
       '    <div class="util-slider-row">' +
-      '      <div class="util-slider-head"><strong>Tímakvarði</strong><span class="util-slider-val" id="val-ppy">260 px/ár</span></div>' +
+      '      <div class="util-slider-head"><label for="range-ppy">Tímakvarði</label><span class="util-slider-val" id="val-ppy">260 px/ár</span></div>' +
       '      <input type="range" class="util-range" id="range-ppy" min="40" max="460" step="5" value="260">' +
       '    </div>' +
       '    <div class="util-slider-row">' +
-      '      <div class="util-slider-head"><strong>Fínstilling</strong><span class="util-slider-val" id="val-fine">1,00×</span></div>' +
+      '      <div class="util-slider-head"><label for="range-fine">Fínstilling</label><span class="util-slider-val" id="val-fine">1,00×</span></div>' +
       '      <input type="range" class="util-range" id="range-fine" min="0.6" max="1.8" step="0.05" value="1.0">' +
       '    </div>' +
       '    <div class="util-slider-row">' +
-      '      <div class="util-slider-head"><strong>Spjaldstærð</strong><span class="util-slider-val" id="val-panel">1,00×</span></div>' +
+      '      <div class="util-slider-head"><label for="range-panel">Spjaldstærð</label><span class="util-slider-val" id="val-panel">1,00×</span></div>' +
       '      <input type="range" class="util-range" id="range-panel" min="0.72" max="1.32" step="0.02" value="1.0">' +
       '    </div>' +
       '    <div class="util-btn-row">' +
@@ -277,8 +277,9 @@
       '    <div class="util-section-label">Stökkva í tímabil</div>' +
       '    <div class="util-era-chips">' + eraChipsHtml + '</div>' +
       '  </div>' +
-      '  <div class="util-panel" data-util-panel="search" role="tabpanel" hidden>' +
+      '  <div class="util-panel" id="util-panel-search" data-util-panel="search" role="tabpanel" aria-labelledby="util-tab-search" hidden>' +
       '    <form class="util-search-form" id="util-search-form">' +
+      '      <label class="util-search-label" for="util-search-input">Leita að viðburðum</label>' +
       '      <input type="search" class="util-search-input" id="util-search-input" placeholder="Leita eftir mynd, hlutverki, leikstjóra..." autocomplete="off">' +
       '      <div class="util-search-btns">' +
       '        <button type="submit" class="util-btn util-btn-primary">Leita</button>' +
@@ -288,7 +289,7 @@
       '    <div class="util-search-count" id="util-search-count"></div>' +
       '    <ul class="util-search-results" id="util-search-results"></ul>' +
       '  </div>' +
-      '  <div class="util-panel" data-util-panel="categories" role="tabpanel" hidden>' +
+      '  <div class="util-panel" id="util-panel-categories" data-util-panel="categories" role="tabpanel" aria-labelledby="util-tab-categories" hidden>' +
       '    <div class="util-cat-head">' +
       '      <span style="font-size:12px;font-weight:700;color:#2b2330">Flokkar viðburða</span>' +
       '      <button type="button" class="util-btn" id="util-cats-all" style="padding:4px 9px;font-size:11px">Sýna alla</button>' +
@@ -307,7 +308,10 @@
     });
 
     // Tabs
-    popoverEl.querySelectorAll('[data-util-tab]').forEach(function (btn) {
+    var tabListEl = popoverEl.querySelector('.util-tabs');
+    var tabButtons = Array.prototype.slice.call(popoverEl.querySelectorAll('[data-util-tab]'));
+
+    tabButtons.forEach(function (btn) {
       btn.addEventListener('click', function () {
         var tab = btn.getAttribute('data-util-tab');
         var store = getStore();
@@ -321,6 +325,39 @@
         }
       });
     });
+
+    if (tabListEl && tabButtons.length) {
+      tabListEl.addEventListener('keydown', function (ev) {
+        if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+        var currentBtn = ev.target && ev.target.closest ? ev.target.closest('[data-util-tab]') : null;
+        var currentIdx = tabButtons.indexOf(currentBtn);
+        if (currentIdx === -1) return;
+
+        var nextIdx = -1;
+        if (ev.key === 'ArrowRight') {
+          nextIdx = (currentIdx + 1) % tabButtons.length;
+        } else if (ev.key === 'ArrowLeft') {
+          nextIdx = (currentIdx - 1 + tabButtons.length) % tabButtons.length;
+        } else if (ev.key === 'Home') {
+          nextIdx = 0;
+        } else if (ev.key === 'End') {
+          nextIdx = tabButtons.length - 1;
+        } else {
+          return;
+        }
+
+        ev.preventDefault();
+        ev.stopPropagation();
+
+        var nextBtn = tabButtons[nextIdx];
+        var nextTab = nextBtn.getAttribute('data-util-tab');
+        var store = getStore();
+        if (store && nextTab) {
+          store.setState({ utilityTab: nextTab });
+        }
+        nextBtn.focus();
+      });
+    }
 
     // Zoom sliders
     var rPpy = popoverEl.querySelector('#range-ppy');
@@ -519,7 +556,9 @@
       popoverEl.hidden = !state.utilityOpen;
       var tab = state.utilityTab || 'zoom';
       popoverEl.querySelectorAll('[data-util-tab]').forEach(function (btn) {
-        btn.setAttribute('aria-selected', btn.getAttribute('data-util-tab') === tab ? 'true' : 'false');
+        var isSelected = btn.getAttribute('data-util-tab') === tab;
+        btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        btn.setAttribute('tabindex', isSelected ? '0' : '-1');
       });
       popoverEl.querySelectorAll('[data-util-panel]').forEach(function (panel) {
         panel.hidden = panel.getAttribute('data-util-panel') !== tab;

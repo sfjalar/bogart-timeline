@@ -358,8 +358,9 @@ body.is-alt-view #utility-popover {
   color: #2b2330;
 }
 
-.util-slider-head strong {
+.util-slider-head label {
   font-weight: 600;
+  cursor: pointer;
 }
 
 .util-slider-val {
@@ -463,6 +464,12 @@ body.is-alt-view #utility-popover {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.util-search-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #2b2330;
 }
 
 .util-search-input {
